@@ -717,6 +717,49 @@ const STATE = {
 };
 
 // ============================================================
+// === GAME DATA ===
+// ============================================================
+
+const RACES = {
+  humano:    { name: 'Humano',      bonuses: { str:1,  dex:1,  con:1,  int:1,  wis:1,  cha:1  }, ability: { name: 'Versatilidade',    desc: '1 ponto extra de skill na criação; 1×/sessão improvisa qualquer ação com vantagem', type: 'session', uses: 1 } },
+  elfo:      { name: 'Elfo',        bonuses: { str:0,  dex:3,  con:-1, int:2,  wis:1,  cha:1  }, ability: { name: 'Sentidos Élfico',   desc: 'Imune a sono mágico; vantagem em percepção e detecção de segredos', type: 'passive', uses: 0 } },
+  anao:      { name: 'Anão',        bonuses: { str:2,  dex:0,  con:3,  int:0,  wis:1,  cha:-1 }, ability: { name: 'Teimosia Anã',     desc: 'Vantagem em saves contra veneno/petrificação; 1×/sessão evita morte chegando a 1 HP (save CON)', type: 'session', uses: 1 } },
+  halfling:  { name: 'Halfling',    bonuses: { str:0,  dex:2,  con:1,  int:0,  wis:1,  cha:2  }, ability: { name: 'Sortudo',           desc: '1×/sessão re-rola qualquer dado que caiu em 1 (mantém o segundo resultado)', type: 'session', uses: 1 } },
+  orc:       { name: 'Orc',         bonuses: { str:4,  dex:1,  con:3,  int:-2, wis:0,  cha:-1 }, ability: { name: 'Grito de Guerra',  desc: '+2 FOR e +1 dano por 3 turnos; 1×/combate', type: 'combat', uses: 1 } },
+  gnomo:     { name: 'Gnomo',       bonuses: { str:-1, dex:2,  con:0,  int:4,  wis:1,  cha:0  }, ability: { name: 'Ilusionista Nato', desc: 'Faz inimigo perder próximo ataque (save magia para resistir); 1×/combate', type: 'combat', uses: 1 } },
+  meioElfo:  { name: 'Meio-Elfo',   bonuses: { str:0,  dex:2,  con:0,  int:1,  wis:0,  cha:3  }, ability: { name: 'Charme Natural',   desc: 'Vantagem em persuasão com NPCs; pode tentar negociar onde outros não podem', type: 'passive', uses: 0 } },
+  tiefling:  { name: 'Tiefling',    bonuses: { str:0,  dex:1,  con:0,  int:2,  wis:0,  cha:3  }, ability: { name: 'Herança Infernal', desc: 'Resistência a fogo; 1×/descanso lança Chamas Infernais (1d6 fogo, à distância)', type: 'rest', uses: 1 } },
+  draconato: { name: 'Draconato',   bonuses: { str:3,  dex:-1, con:2,  int:0,  wis:0,  cha:2  }, ability: { name: 'Sopro Dragônico',  desc: 'Elemento escolhido na criação (fogo/gelo/relâmpago); 2d6 em cone; 1×/combate', type: 'combat', uses: 1 } },
+};
+
+const CLASSES = {
+  fighter:   { name: 'Guerreiro', hpDie: 8,  bonuses: { str:4,  dex:1,  con:3,  int:0,  wis:0,  cha:1  }, passive: { name: 'Ataque Extra',        desc: 'Nível 3+: ataca 2×/turno' },                                    active: { name: 'Segundo Fôlego',    desc: 'Recupera 1d6+nível HP uma vez por combate',                                type: 'combat', uses: 1 } },
+  mage:      { name: 'Mago',      hpDie: 4,  bonuses: { str:-2, dex:0,  con:-1, int:5,  wis:2,  cha:1  }, passive: { name: 'Grimório Expandido',  desc: '1 feitiço extra por nível' },                                  active: { name: 'Toque Arcano',      desc: '1d4 dano arcano melee uma vez por descanso',                               type: 'rest',   uses: 1 } },
+  cleric:    { name: 'Clérigo',   hpDie: 6,  bonuses: { str:1,  dex:0,  con:2,  int:0,  wis:4,  cha:2  }, passive: { name: 'Graça Divina',        desc: '+2 em todos os saves contra magia' },                          active: { name: 'Canal Divino',      desc: 'Expulsa mortos-vivos OU cura 1d8+SAB tocando aliado, uma vez por descanso', type: 'rest',   uses: 1 } },
+  thief:     { name: 'Ladino',    hpDie: 6,  bonuses: { str:0,  dex:5,  con:0,  int:1,  wis:-1, cha:2  }, passive: { name: 'Evasão',              desc: 'Área: sucesso=0 dano, falha=metade' },                         active: { name: 'Ataque Furtivo',    desc: '+1d6 dano quando tem vantagem no ataque',                                  type: 'combat', uses: 1 } },
+  barbarian: { name: 'Bárbaro',   hpDie: 12, bonuses: { str:5,  dex:1,  con:4,  int:-2, wis:-1, cha:0  }, passive: { name: 'Instinto Bruto',      desc: 'Age primeiro ao entrar em Fúria' },                            active: { name: 'Fúria',             desc: '+2 ataques e resistência física por 3 turnos, uma vez por combate',         type: 'combat', uses: 1 } },
+  paladin:   { name: 'Paladino',  hpDie: 10, bonuses: { str:3,  dex:0,  con:2,  int:0,  wis:1,  cha:3  }, passive: { name: 'Aura de Proteção',    desc: 'Aliados próximos +2 em saves' },                               active: { name: 'Golpe Sagrado',     desc: '+2d6 dano divino num ataque, uma vez por combate',                         type: 'combat', uses: 1 } },
+  ranger:    { name: 'Ranger',    hpDie: 8,  bonuses: { str:1,  dex:4,  con:1,  int:0,  wis:3,  cha:0  }, passive: { name: 'Inimigo Favorito',    desc: '+2 ataque/dano vs tipo escolhido na criação' },                 active: { name: 'Tiro Certeiro',     desc: 'Ignora cobertura e penalidades de distância, uma vez por combate',          type: 'combat', uses: 1 } },
+  druid:     { name: 'Druida',    hpDie: 8,  bonuses: { str:-1, dex:1,  con:2,  int:1,  wis:5,  cha:0  }, passive: { name: 'Sentidos da Natureza',desc: 'Detecta armadilhas e criaturas ocultas automaticamente' },      active: { name: 'Forma Selvagem',    desc: 'Transforma em animal por 3 turnos, uma vez por combate',                   type: 'combat', uses: 1 } },
+  bard:      { name: 'Bardo',     hpDie: 8,  bonuses: { str:-1, dex:3,  con:0,  int:1,  wis:0,  cha:5  }, passive: { name: 'Coringa',             desc: '+1 em todas as skills' },                                      active: { name: 'Inspiração Bárdica',desc: 'Concede +1d6 em rolagem de aliado, uma vez por combate',                   type: 'combat', uses: 1 } },
+};
+
+function getStartingInventory(clsId) {
+  const inv = {
+    fighter:   ['⚔ Espada Longa', '🛡 Escudo de Madeira'],
+    mage:      ['📖 Livro de Feitiços', '🪄 Cajado'],
+    cleric:    ['✝ Símbolo Sagrado', '🪓 Maça'],
+    thief:     ['🗡 Adaga', '🪝 Kit de Ladrão'],
+    barbarian: ['🪓 Machado Grande', '🐺 Amuleto de Fúria'],
+    paladin:   ['⚔ Espada Sagrada', '🛡 Escudo com Brasão'],
+    ranger:    ['🏹 Arco Longo', '🗡 Faca de Caçador'],
+    druid:     ['🌿 Cajado de Carvalho', '🌙 Símbolo Druídico'],
+    bard:      ['🎸 Alaúde', '🗡 Espada Curta'],
+  };
+  return inv[clsId] || ['🗡 Adaga'];
+}
+
+// ============================================================
 // === ASCII ART LIBRARY ===
 // ============================================================
 const LOGO_ASCII = ` ██████╗ ██╗   ██╗███╗   ██╗ ██████╗ ███████╗ ██████╗ ███╗   ██╗
