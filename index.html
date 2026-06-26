@@ -1411,6 +1411,7 @@ async function sendToGemini(userMessage) {
 
       if (parsed.stateUpdate) {
         const prevHp = STATE.character.hp;
+        const prevLevel = STATE.character.level;
         updateCharacterFromState(parsed.stateUpdate);
         updateCharacterPanel();
         if (STATE.character.hp < prevHp) { shakeScreen(); SFX.swordHit(); }
@@ -1421,9 +1422,9 @@ async function sendToGemini(userMessage) {
           showGameOverModal(true);
           SFX.levelUp();
         }
-        if (parsed.stateUpdate.level && parsed.stateUpdate.level > (STATE.character.level - 1)) {
+        if (STATE.character.level > prevLevel) {
           SFX.levelUp();
-          appendNarrativeLine(`<span class="text-gold">✦ SUBIU PARA NÍVEL ${parsed.stateUpdate.level}! ✦</span>`);
+          appendNarrativeLine(`<span class="text-gold">✦ SUBIU PARA NÍVEL ${STATE.character.level}! ✦</span>`);
         }
       }
 
