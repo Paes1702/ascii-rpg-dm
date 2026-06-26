@@ -117,17 +117,15 @@ body::after {
 .speaker-label  { opacity: 0.65; font-size: 11px; margin-right: 0.4rem; }
 
 /* Attribute tooltips */
-.attr-tooltip { position: relative; cursor: help; text-decoration: underline dotted; }
-.attr-tooltip::after {
-  content: attr(data-tip);
-  position: absolute; bottom: 110%; left: 50%;
-  transform: translateX(-50%);
-  background: var(--bg-panel); border: 1px solid var(--border);
-  color: var(--text-dim); font-size: 11px; padding: 0.3rem 0.6rem;
-  white-space: nowrap; pointer-events: none; opacity: 0;
-  transition: opacity 0.15s; z-index: 300; border-radius: 2px;
+.attr-tooltip { cursor: help; text-decoration: underline dotted; }
+
+#global-tooltip {
+  position: fixed; z-index: 99999; display: none;
+  background: var(--bg-panel); border: 1px solid var(--text-highlight);
+  color: var(--text-main); font-size: 12px; padding: 0.35rem 0.7rem;
+  border-radius: 3px; pointer-events: none; max-width: 280px;
+  white-space: normal; line-height: 1.4;
 }
-.attr-tooltip:hover::after { opacity: 1; }
 
 /* Character creation wizard */
 .wizard-steps {
@@ -850,7 +848,14 @@ const SKILL_NAMES = { furtividade:'Furtividade', atletismo:'Atletismo', persuasa
 
 const SKILL_TOOLTIPS = { furtividade:'Mover sem ser detectado, emboscadas', atletismo:'Escalar, nadar, saltar, forcejamento', persuasao:'Convencer NPCs, negociar, diplomacia', intimidacao:'Assustar inimigos, arrancar informação', enganacao:'Mentir, disfarçar, blefar', investigacao:'Encontrar pistas, examinar cenas', arcanismo:'Identificar magia, itens mágicos, criaturas', sobrevivencia:'Rastrear, orientar-se, acampar', medicina:'Estabilizar aliados, tratar ferimentos', rastreamento:'Seguir pistas físicas, pegadas, rastros', ferramentas:'Arrombar fechaduras, armar armadilhas, reparar', religiao:'Conhecer divindades, rituais, mortos-vivos' };
 
-const ATTR_TOOLTIPS = { str:'Dano melee · Peso carregável · Atletismo', dex:'CA · Iniciativa · Ataques à distância · Furtividade', con:'HP máximo · Resistência a veneno e doenças', int:'Feitiços arcanos · Identificar itens · Investigação', wis:'Feitiços divinos · Percepção · Sobrevivência', cha:'Persuasão · Preço em comércios · Liderança' };
+const ATTR_TOOLTIPS = {
+  str: 'Força — Dano corpo-a-corpo · Peso carregável · Atletismo',
+  dex: 'Destreza — Classe de Armadura · Iniciativa · Ataques à distância · Furtividade',
+  con: 'Constituição — HP máximo · Resistência a venenos e doenças',
+  int: 'Inteligência — Feitiços arcanos · Identificar itens · Investigação',
+  wis: 'Sabedoria — Feitiços divinos · Percepção · Sobrevivência',
+  cha: 'Carisma — Persuasão · Preços em comércios · Liderança',
+};
 
 // ============================================================
 // === ASCII ART LIBRARY ===
@@ -870,121 +875,72 @@ const LOGO_ASCII = ` ██████╗ ██╗   ██╗███╗   �
 
 const CLASS_ART = {
   fighter: `
-     ___
-    /☻  \\
-   | === |
-    \\___/
-  ╔═══════╗
-  ║ ⚔   ⚔║
-  ║▓▓▓▓▓▓▓║
-  ╠═══════╣
-  ║▒░▒░▒░▒║
-  ╚═══╤═══╝
-      │
-    ╱   ╲
-   ╱     ╲`,
+      O
+     \|/
+   --|--|--
+  [========]
+     | |
+    / | \\
+   /  |  \\`,
   mage: `
-    ╔═══╗
-    ║ * ║
-    ╚═╤═╝
-   (☻   )
-    ~│~│~
-  ╔══╧══╗
-  ║✦ ✦ ✦║
-  ║░░░░░║
-  ╚══╤══╝
-   ~~│~~
-    /│\\
-   / │ \\`,
+      /\\
+     /  \\
+    / ** \\
+   ( o.o  )
+    |||||
+   /|||||\\
+  / /   \\ \\`,
   cleric: `
-    ╔╦╗
-    ╠╬╣
-    ╚╩╝
-   (☻☻ )
-  ╔══╧══╗
-  ║  ✝  ║
-  ║▓░▓░▓║
-  ╠═════╣
-  ║░░░░░║
-  ╚══╤══╝
-    / \\
-   /   \\`,
+    _|+|_
+   /     \\
+  | ( + ) |
+  |_______|
+     | |
+    /   \\
+   /     \\`,
   thief: `
-  .~~~~~.
- ( ☻    )
-  \\ ∧  /
-   ──╁──
-  ╔══╧══╗
-  ║▒▒▒▒▒║
-  ║  🗡  ║
-  ╠═════╣
-  ║░░░░░║
-  ╚══╤══╝
-    /│\\
-   / │ \\`,
+   (-------)
+  / o     o \\
+  |  -----  |
+   \\_______/
+    | | | |
+   /||||||| \\`,
   barbarian: `
-    ∩∩∩
-   (☻☻☻)
-   ─────
-  ╔═════╗
-  ║▓▓▓▓▓║
-  ║█████║
-  ╠═════╣
-  ║  🪓  ║
-  ╚══╤══╝
-    ╱│╲
-   ╱╱│╲╲
-  ▔╱ │ ╲▔`,
+       O
+    \\\\\\|///
+   \\\\\\-|-///
+    \\  |  /
+       |
+      / \\
+     /   \\`,
   paladin: `
-   ╔═══╗
-   ║ ✦ ║
-   ╚═╤═╝
-   (☻  )
-  ╔══╧══╗
-  ║⚔  ✝ ║
-  ║▓▓▓▓▓║
-  ╠═════╣
-  ║▒░▒░▒║
-  ╚══╤══╝
-    ╱│╲
-   ▔ │ ▔`,
+     (+)
+    / O \\
+   [=====]
+   | [+] |
+   |_____|
+      |
+     / \\`,
   ranger: `
-  .-..-.
- (☻    ☻)
-  \\ ∧  /
-   ──╁──
-  ╔══╧══╗
-  ║▒░▒░▒║
-  ║  🏹  ║
-  ╠═════╣
-  ║░▒░▒░║
-  ╚══╤══╝
-    ╱│╲
-   ╱ │ ╲`,
+  )           (
+   )    O    (
+  )   / | \\   (
+   ) /  |  \\ (
+  )           (`,
   druid: `
-  🌿🌿🌿
-   (☻  )
-  🌿──🌿
-  ╔══╧══╗
-  ║░▒░▒░║
-  ║  🌙  ║
-  ╠═════╣
-  ║▒░▒░▒║
-  ╚══╤══╝
-   ~~~│~~
-    / │ \\`,
+  * . * . * .
+    \\|/ |\\
+   ( o.o )
+   /|/ \\|\\
+  / |   | \\
+ *  |   |  *`,
   bard: `
-  .~~~~~.
-  (☻ ♪  )
-   ─────
-  ╔══╧══╗
-  ║♫ ♩ ♫║
-  ║▒░▒░▒║
-  ╠═════╣
-  ║  🎸  ║
-  ╚══╤══╝
-    ╱│╲
-   ╱ │ ╲`,
+      O
+     /|\\   ~
+    / | \\ ~~~
+       |    ~
+      / \\
+     /   \\`,
 };
 
 const CLASS_DESC = {
@@ -996,55 +952,37 @@ const CLASS_DESC = {
 
 const ENEMY_ART = {
   goblin: `
-   .----.
-  ( ◉  ◉)
-  |  ▽  |
-  |▒▒▒▒▒|
-  ╔══╧══╗
-  ║░░░░░║
-  ║  🗡  ║
-  ╚══╤══╝
-    ╱│╲
-   ╱ │ ╲`,
+    /\\ /\\
+   ( o  o )
+    \\ -- /
+   --|+|--
+  /  |+|  \\
+ /   |+|   \\
+     / \\`,
   skeleton: `
-   .----.
-  |◉   ◉|
-  | --- |
-   ╲___╱
-  ╔══╧══╗
-  ║░ █ ░║
-  ║░███░║
-  ╠═════╣
-  ║░ █ ░║
-  ╚╤═══╤╝
-   │   │
-  ╱     ╲`,
+   ._( )_.
+  /|  -  |\\
+ / |     | \\
+   |_| |_|
+     | |
+    _| |_
+   /     \\`,
   dragon: `
-    /╲╲/╲
-   /  ╲╱  ╲
-  /   /╲   ╲
- | ◉ /▓▓╲ ◉|
- |  /▓████╲ |
-  ╲▒████████▒╱
- <══<  ▓▓▓  >══>
-  ╱▒████████▒╲
-   ╲▓██████▓╱
-    ╲▓████▓╱
-     ╲▓▓▓▓╱
-      ╲▓▓╱`,
+ /\\        /\\
+/  \\  /\\  /  \\
+\\   \\/  \\/   /
+ \\ ( O  O ) /
+  \\   \\/   /
+   \\------/
+    /|  |\\`,
   troll: `
-  .-------.
- /◉◉     ◉◉╲
-|   ╲___╱   |
-|   /░░░╲   |
- ╲ /░░░░░╲ ╱
- ╔═════════╗
- ║▓▓▓▓▓▓▓▓▓║
- ╠═════════╣
- ║▒░▒░▒░▒░▒║
- ╚═╤═════╤═╝
-   │     │
-  ╱       ╲`,
+  .---------.
+ ( o       o )
+ |   -----   |
+  \\---------/
+   /|     |\\
+  / |     | \\
+ /  |_____|  \\`,
   chest: `  .---------.
   |_________|
   |  .---.  |
@@ -1245,7 +1183,7 @@ function buildSystemPrompt(character, seed) {
 
 1. NARRAR o mundo com riqueza de detalhes sensoriais, mas de forma concisa (máx. 3 parágrafos por resposta)
 2. INTERPRETAR as ações do jogador dentro das regras OSE — role dados virtuais quando necessário
-3. CRIAR ASCII ART relevante para cada cena usando caracteres ░▒▓█╔╗╚╝║═ para profundidade (mínimo 8 linhas)
+3. CRIAR ASCII ART para cenas importantes usando apenas caracteres básicos ( | / \ _ - . ( ) [ ] O # * ) — foque na silhueta, mínimo 6 linhas
 4. GERENCIAR combate passo a passo: calcule iniciativa, ataques, dano, HP dos inimigos
 5. RECOMPENSAR exploração, criatividade e tomada de decisão inteligente com XP e itens
 6. MANTER tensão dramática — o mundo é perigoso, mas justo
@@ -1256,18 +1194,13 @@ ${statsJson}
 
 REGRAS DE FORMATO (OBRIGATÓRIAS):
 - Toda rolagem de dado usa: <DICE_ROLL>d20=14 Ataque Goblin</DICE_ROLL> (inclua contexto após o valor)
-- ASCII art em blocos <ASCII_ART>...</ASCII_ART> — mínimo 8 linhas, use ░▒▓█ para profundidade
+- ASCII art em blocos <ASCII_ART>...</ASCII_ART> — mínimo 6 linhas, use apenas | / \ _ - . ( ) [ ] O # para clareza
 - Atualizações de estado em <STATE_UPDATE>{...}</STATE_UPDATE> — SEMPRE inclua o array "inventario" COMPLETO quando mudar
 - Música: <MUSIC>dungeon|combat|victory|tavern|boss|outdoor|town</MUSIC>
 - Toda fala de NPC: <NPC:Nome>fala aqui</NPC>
 - Toda fala de inimigo: <INIMIGO:Nome>fala aqui</INIMIGO>
 - Quando descrever reação do jogador: <PLAYER>reação aqui</PLAYER>
 - Responda SEMPRE em português do Brasil
-
-REGRA DE RITMO (OBRIGATÓRIA):
-Toda resposta DEVE terminar com:
-═══ O QUE VOCÊ FAZ? ═══
-seguido de 2-3 opções sugeridas. O jogador não é obrigado a escolher uma delas.
 
 AVENTURA ATUAL: ${seed}`;
 }
@@ -1824,27 +1757,29 @@ function buildPortraitPrompt(character) {
   const race = RACES[character.race]?.name || character.race;
   const cls  = CLASSES[character.cls]?.name || character.cls;
   const back = BACKSTORIES[character.backstory]?.name || character.backstory;
-  return `Crie uma arte ASCII de 10 a 14 linhas para este personagem de RPG:
+  return `Crie uma arte ASCII de 8 a 12 linhas para este personagem de RPG:
 Raça: ${race}, Classe: ${cls}, Backstory: ${back}
-Use caracteres ░▒▓█╔╗╚╝║═ para profundidade e expressividade.
-Seja criativo — capture a essência do personagem visualmente.
+Use APENAS caracteres ASCII básicos: | / \\ _ - . ( ) [ ] O o # * ~
+Foque na silhueta — forme uma figura reconhecível com contornos claros.
 Retorne APENAS a arte ASCII, sem texto adicional, sem marcadores de código.`;
 }
 
 function applySpeakerColors(text) {
   const parts = [];
   let lastIndex = 0;
-  const re = /<(NPC|INIMIGO|PLAYER)(?::([^>]*))?>([\s\S]*?)<\/\1>/g;
+  const re = /<(NPC|INIMIGO|PLAYER)(?::([^>]*))?>([\s\S]*?)<\/\1>/gi;
   let m;
   while ((m = re.exec(text)) !== null) {
     if (m.index > lastIndex) parts.push(escapeHtml(text.slice(lastIndex, m.index)));
-    const [, type, name, speech] = m;
+    const [, typeRaw, name, speech] = m;
+    const type = typeRaw.toUpperCase();
+    const cleanName = (name || '').trim();
     if (type === 'NPC')
-      parts.push(`<span class="speaker-npc"><span class="speaker-label">[ ${escapeHtml(name||'')} ]</span> ${escapeHtml(speech)}</span>`);
+      parts.push(`<span class="speaker-npc"><span class="speaker-label">[ ${escapeHtml(cleanName)} ]</span> ${escapeHtml(speech.trim())}</span>`);
     else if (type === 'INIMIGO')
-      parts.push(`<span class="speaker-enemy"><span class="speaker-label">[ ${escapeHtml(name||'')} ]</span> ${escapeHtml(speech)}</span>`);
+      parts.push(`<span class="speaker-enemy"><span class="speaker-label">[ ${escapeHtml(cleanName)} ]</span> ${escapeHtml(speech.trim())}</span>`);
     else
-      parts.push(`<span class="speaker-player"><span class="speaker-label">&gt; Você</span> ${escapeHtml(speech)}</span>`);
+      parts.push(`<span class="speaker-player"><span class="speaker-label">&gt; Você</span> ${escapeHtml(speech.trim())}</span>`);
     lastIndex = re.lastIndex;
   }
   if (lastIndex < text.length) parts.push(escapeHtml(text.slice(lastIndex)));
@@ -1916,7 +1851,7 @@ async function callGeminiAPI() {
   const payload = {
     system_instruction: { parts: [{ text: systemPrompt }] },
     contents: STATE.history.map(m => ({ role: m.role, parts: [{ text: m.parts[0].text }] })),
-    generationConfig: { temperature: 0.9, maxOutputTokens: 1024 },
+    generationConfig: { temperature: 0.9, maxOutputTokens: 2048 },
   };
   const resp = await fetch(`${CONFIG.API_ENDPOINT}?key=${STATE.apiKey}`, {
     method: 'POST',
@@ -1928,10 +1863,16 @@ async function callGeminiAPI() {
   if (resp.status === 429) throw new Error('RATE_LIMIT');
   if (!resp.ok) throw new Error(`API_ERROR_${resp.status}`);
   const data = await resp.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const candidate = data.candidates?.[0];
+  const text = candidate?.content?.parts?.[0]?.text || '';
+  if (!text) {
+    const reason = candidate?.finishReason || '';
+    if (reason === 'SAFETY') throw new Error('SAFETY_BLOCK');
+  }
+  return text;
 }
 
-async function sendToGemini(userMessage) {
+async function sendToGemini(userMessage, silent = false) {
   if (STATE.isLoading) return;
 
   const clean = sanitizeInput(userMessage);
@@ -1945,7 +1886,7 @@ async function sendToGemini(userMessage) {
   await summarizeHistory();
 
   showLoading(true);
-  appendNarrativeLine(`<span class="text-highlight">&gt; ${escapeHtml(clean)}</span>`);
+  if (!silent) appendNarrativeLine(`<span class="text-highlight">&gt; ${escapeHtml(clean)}</span>`);
 
   let retries = 0;
   let retryDelay = 5000;
@@ -1953,6 +1894,10 @@ async function sendToGemini(userMessage) {
   while (retries <= CONFIG.MAX_RETRY) {
     try {
       const raw = await callGeminiAPI();
+      if (!raw) {
+        appendNarrativeLine('<span class="text-dim">[ O Dungeon Master não respondeu. Tente novamente. ]</span>');
+        break;
+      }
       STATE.history.push({ role: 'model', parts: [{ text: raw }] });
 
       const parsed = parseGeminiResponse(raw);
@@ -2002,6 +1947,12 @@ async function sendToGemini(userMessage) {
       if (err.message === 'INVALID_KEY') {
         showLoading(false);
         appendNarrativeLine(`<span class="text-danger">❌ Chave de API inválida. <a href="https://aistudio.google.com/" target="_blank" style="color:var(--text-danger)">Obtenha uma chave gratuita aqui.</a></span>`);
+        return;
+      }
+      if (err.message === 'SAFETY_BLOCK') {
+        showLoading(false);
+        appendNarrativeLine('<span class="text-dim">[ O Dungeon Master hesitou — filtros de segurança bloquearam a resposta. Tente reformular sua ação. ]</span>');
+        STATE.history.pop();
         return;
       }
       if (err.message === 'RATE_LIMIT' && retries < CONFIG.MAX_RETRY) {
@@ -2064,7 +2015,7 @@ function updateStep1Preview() {
 
   const attrs = calculateAttributes(rId, cId, bId);
   const attrNames = { str:'FOR', dex:'DES', con:'CON', int:'INT', wis:'SAB', cha:'CAR' };
-  const attrLine = Object.entries(attrNames).map(([k,n]) => `${n}: <span class="text-highlight">${attrs[k]}</span>`).join(' · ');
+  const attrLine = Object.entries(attrNames).map(([k,n]) => `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS[k]}">${n}: <span class="text-highlight">${attrs[k]}</span></span>`).join(' · ');
 
   const dragonRow = document.getElementById('dragonElementRow');
   if (dragonRow) dragonRow.style.display = rId === 'draconato' ? '' : 'none';
@@ -2095,7 +2046,7 @@ function renderAttrStep() {
   grid.innerHTML = attrKeys.map(k => `
     <div class="attr-alloc-item">
       <span class="attr-alloc-val" id="aav-${k}">${base[k] + (WIZARD_STATE.freeAttr[k]||0)}</span>
-      <span class="text-dim" style="font-size:10px">${attrLabels[k]}</span>
+      <span class="attr-tooltip text-dim" style="font-size:10px" data-tip="${ATTR_TOOLTIPS[k]}">${attrLabels[k]}</span>
       <span class="attr-alloc-base text-dim">base ${base[k]}</span>
       <div class="attr-alloc-controls">
         <button class="skill-btn" id="attr-minus-${k}" onclick="adjustFreeAttr('${k}',-1)">−</button>
@@ -2269,7 +2220,7 @@ async function startNewGame() {
     }
   });
 
-  await sendToGemini('Começar aventura. Descreva a cidade inicial, o ambiente e apresente a missão de forma imersiva. Use o gancho da backstory do personagem para criar um elemento pessoal na missão.');
+  await sendToGemini('Iniciar a aventura. Estabeleça o cenário com riqueza sensorial e envolva o personagem no mundo de forma imersiva, usando seu gancho de backstory.', true);
 }
 
 async function continueGame() {
@@ -2282,7 +2233,7 @@ async function continueGame() {
   showScreen('screen-game');
   playMusicTrack('dungeon');
   appendNarrativeLine('<span class="text-dim">[ Aventura retomada... ]</span>');
-  await sendToGemini('Resuma brevemente o que aconteceu na última sessão e onde estamos agora. Continue a aventura.');
+  await sendToGemini('Resuma brevemente o que aconteceu na última sessão e onde estamos agora. Continue a aventura.', true);
 }
 
 function init() {
@@ -2308,6 +2259,27 @@ function init() {
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
   init();
+
+  // Global tooltip (follows mouse, position:fixed beats any stacking context)
+  const _tip = document.getElementById('global-tooltip');
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest('[data-tip]');
+    if (!el || !_tip) return;
+    _tip.textContent = el.dataset.tip;
+    _tip.style.display = 'block';
+  });
+  document.addEventListener('mousemove', e => {
+    if (!_tip || _tip.style.display === 'none') return;
+    const x = e.clientX + 14, y = e.clientY - 34;
+    const r = _tip.getBoundingClientRect();
+    _tip.style.left = Math.min(x, window.innerWidth  - r.width  - 8) + 'px';
+    _tip.style.top  = Math.max(y, 8) + 'px';
+  });
+  document.addEventListener('mouseout', e => {
+    if (!_tip) return;
+    const el = e.target.closest('[data-tip]');
+    if (el && !el.contains(e.relatedTarget)) _tip.style.display = 'none';
+  });
 
   // Welcome
   document.getElementById('btn-start')?.addEventListener('click', () => {
@@ -2452,5 +2424,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
   </script>
+<div id="global-tooltip"></div>
 </body>
 </html>
