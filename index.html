@@ -2222,16 +2222,29 @@ function renderConfirmStep() {
   `;
 }
 
-function updateClassDisplay(cls) {
-  const artEl  = document.getElementById('class-art-display');
-  const descEl = document.getElementById('class-desc');
-  if (artEl)  artEl.textContent  = CLASS_ART[cls]  || '';
-  if (descEl) descEl.textContent = CLASS_DESC[cls] || '';
+async function generatePortrait(character) {
+  if (!STATE.apiKey) return '';
+  const prompt = buildPortraitPrompt(character);
+  const payload = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.9, maxOutputTokens: 300 },
+  };
+  try {
+    const resp = await fetch(`${CONFIG.API_ENDPOINT}?key=${STATE.apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!resp.ok) return '';
+    const data = await resp.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  } catch { return ''; }
 }
 
 async function startNewGame() {
-  STATE.history    = [];
-  STATE.diceLog    = [];
+  STATE.history     = [];
+  STATE.diceLog     = [];
   STATE.currentSeed = ADVENTURE_SEEDS[Math.floor(Math.random() * ADVENTURE_SEEDS.length)];
   clearSave();
   updateCharacterPanel();
@@ -2240,7 +2253,17 @@ async function startNewGame() {
   appendNarrativeLine('<span class="text-dim">╔═══════════════════════════════════════╗</span>');
   appendNarrativeLine(`<span class="text-highlight font-vt323" style="font-size:1.4rem">  ✦ BEM-VINDO, ${escapeHtml(STATE.character.name.toUpperCase())}! ✦</span>`);
   appendNarrativeLine('<span class="text-dim">╚═══════════════════════════════════════╝</span>');
-  await sendToGemini('Começar aventura. Descreva a cidade inicial, o ambiente e apresente a missão de forma imersiva.');
+
+  // Generate portrait in background (non-blocking)
+  generatePortrait(STATE.character).then(portrait => {
+    if (portrait) {
+      STATE.character.portrait = portrait;
+      renderAsciiArt(portrait);
+      saveGame();
+    }
+  });
+
+  await sendToGemini('Começar aventura. Descreva a cidade inicial, o ambiente e apresente a missão de forma imersiva. Use o gancho da backstory do personagem para criar um elemento pessoal na missão.');
 }
 
 async function continueGame() {
@@ -2265,7 +2288,13 @@ function init() {
   if (apiInput && STATE.apiKey) apiInput.value = STATE.apiKey;
 
   checkForSave();
-  updateClassDisplay('fighter');
+  updateStep1Preview();
+  // Reset wizard state
+  WIZARD_STATE.step = 1;
+  WIZARD_STATE.freeAttr = { str:0, dex:0, con:0, int:0, wis:0, cha:0 };
+  WIZARD_STATE.freePtsLeft = 5;
+  WIZARD_STATE.skillAlloc = {};
+  WIZARD_STATE.skillPtsLeft = 5;
 }
 
 // ============================================================
@@ -2294,41 +2323,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-back-welcome')?.addEventListener('click', () => showScreen('screen-welcome'));
 
-  // Character creation
-  document.getElementById('char-class')?.addEventListener('change', e => updateClassDisplay(e.target.value));
-
-  const rollBtn = document.getElementById('btn-roll-stats');
-  rollBtn?.addEventListener('click', () => {
-    const keys  = ['str','dex','con','int','wis','cha'];
-    const vals  = keys.map(() => roll3d6());
-    keys.forEach((k, i) => {
-      const el = document.getElementById(`attr-${k}`);
-      if (!el) return;
-      el.style.color = 'var(--text-highlight)';
-      setTimeout(() => { el.textContent = vals[i]; el.style.color = ''; }, 200 + i * 80);
-      rollBtn.dataset[k] = vals[i];
+  // Character creation — Step 1: auto-update preview on change
+  ['char-race','char-class','char-backstory'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => {
+      // Reset wizard attr/skill state when identity changes
+      WIZARD_STATE.freeAttr = { str:0, dex:0, con:0, int:0, wis:0, cha:0 };
+      WIZARD_STATE.freePtsLeft = 5;
+      WIZARD_STATE.skillAlloc = {};
+      const isHuman = wizardRaceId() === 'humano';
+      WIZARD_STATE.skillPtsLeft = 5 + (isHuman ? 1 : 0);
+      updateStep1Preview();
     });
-    setTimeout(() => animateDiceRoll('d6', vals[0]), 100);
-    SFX.diceRoll();
-    document.getElementById('btn-embark').disabled = false;
-    const modEl = document.getElementById('attr-mods');
-    const names = ['FOR','DES','CON','INT','SAB','CAR'];
-    if (modEl) modEl.innerHTML = vals.map((v,i) => `${names[i]}: ${v} (${modStr(v)})`).join(' &nbsp;|&nbsp; ');
   });
 
+  // Wizard navigation
+  document.getElementById('btn-wizard-next')?.addEventListener('click', () => {
+    if (WIZARD_STATE.step < 4) goToStep(WIZARD_STATE.step + 1);
+  });
+  document.getElementById('btn-wizard-prev')?.addEventListener('click', () => {
+    if (WIZARD_STATE.step > 1) goToStep(WIZARD_STATE.step - 1);
+  });
+
+  // Embark
   document.getElementById('btn-embark')?.addEventListener('click', () => {
+    initAudio();
     const name = document.getElementById('char-name')?.value.trim() || 'Aventureiro';
-    const race = document.getElementById('char-race')?.value || 'humano';
-    const cls  = document.getElementById('char-class')?.value || 'fighter';
-    const char = createCharacter(name, race, cls);
-    const rb   = document.getElementById('btn-roll-stats');
-    if (rb?.dataset.str) {
-      char.str = +rb.dataset.str; char.dex = +rb.dataset.dex;
-      char.con = +rb.dataset.con; char.int = +rb.dataset.int;
-      char.wis = +rb.dataset.wis; char.cha = +rb.dataset.cha;
-      char.maxHp = Math.max(1, rollDie(CLASS_HP_DICE[cls]) + attrMod(char.con));
-      char.hp    = char.maxHp;
-      char.ca    = 10 + attrMod(char.dex);
+    const rId  = wizardRaceId(), cId = wizardClsId(), bId = wizardBackstoryId();
+    const char = createCharacter(name, rId, cId, bId, WIZARD_STATE.freeAttr, WIZARD_STATE.skillAlloc);
+    if (rId === 'draconato') {
+      char.dragonElement = document.getElementById('dragon-element')?.value || 'fogo';
     }
     STATE.character = char;
     startNewGame();
