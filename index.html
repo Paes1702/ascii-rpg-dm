@@ -1743,13 +1743,23 @@ Retorne APENAS a arte ASCII, sem texto adicional, sem marcadores de código.`;
 }
 
 function applySpeakerColors(text) {
-  return text
-    .replace(/<NPC:([^>]+)>([\s\S]*?)<\/NPC>/g, (_, name, speech) =>
-      `<span class="speaker-npc"><span class="speaker-label">[ ${escapeHtml(name)} ]</span> ${escapeHtml(speech)}</span>`)
-    .replace(/<INIMIGO:([^>]+)>([\s\S]*?)<\/INIMIGO>/g, (_, name, speech) =>
-      `<span class="speaker-enemy"><span class="speaker-label">[ ${escapeHtml(name)} ]</span> ${escapeHtml(speech)}</span>`)
-    .replace(/<PLAYER>([\s\S]*?)<\/PLAYER>/g, (_, speech) =>
-      `<span class="speaker-player"><span class="speaker-label">&gt; Você</span> ${escapeHtml(speech)}</span>`);
+  const parts = [];
+  let lastIndex = 0;
+  const re = /<(NPC|INIMIGO|PLAYER)(?::([^>]*))?>([\s\S]*?)<\/\1>/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > lastIndex) parts.push(escapeHtml(text.slice(lastIndex, m.index)));
+    const [, type, name, speech] = m;
+    if (type === 'NPC')
+      parts.push(`<span class="speaker-npc"><span class="speaker-label">[ ${escapeHtml(name||'')} ]</span> ${escapeHtml(speech)}</span>`);
+    else if (type === 'INIMIGO')
+      parts.push(`<span class="speaker-enemy"><span class="speaker-label">[ ${escapeHtml(name||'')} ]</span> ${escapeHtml(speech)}</span>`);
+    else
+      parts.push(`<span class="speaker-player"><span class="speaker-label">&gt; Você</span> ${escapeHtml(speech)}</span>`);
+    lastIndex = re.lastIndex;
+  }
+  if (lastIndex < text.length) parts.push(escapeHtml(text.slice(lastIndex)));
+  return parts.join('');
 }
 
 function parseHtmlSegments(html) {
@@ -1789,9 +1799,8 @@ function parseGeminiResponse(rawText) {
   while ((dm = diceRe.exec(text)) !== null) { result.diceRolls.push(dm[1].trim()); }
   text = text.replace(/<DICE_ROLL>[\s\S]*?<\/DICE_ROLL>/g, '');
 
-  // Apply speaker colors (escapes raw text first, then adds HTML spans)
-  const escapedNarrative = escapeHtml(text.trim());
-  result.narrative = applySpeakerColors(escapedNarrative);
+  // Apply speaker colors (handles own escaping internally)
+  result.narrative = applySpeakerColors(text.trim());
   return result;
 }
 
