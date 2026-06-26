@@ -1768,12 +1768,19 @@ function parseHtmlSegments(html) {
   while (remaining.length > 0) {
     const start = remaining.indexOf('<span');
     if (start === -1) { segments.push({ type: 'text', content: remaining }); break; }
-    if (start > 0)    segments.push({ type: 'text', content: remaining.slice(0, start) });
-    const end = remaining.indexOf('</span>', start);
-    if (end === -1)   { segments.push({ type: 'text', content: remaining.slice(start) }); break; }
-    const closeEnd = end + '</span>'.length;
-    segments.push({ type: 'html', content: remaining.slice(start, closeEnd) });
-    remaining = remaining.slice(closeEnd);
+    if (start > 0) segments.push({ type: 'text', content: remaining.slice(0, start) });
+    // Walk to matching </span> by tracking nesting depth
+    let depth = 0, i = start;
+    while (i < remaining.length) {
+      if (remaining.startsWith('<span', i)) { depth++; i += 5; }
+      else if (remaining.startsWith('</span>', i)) {
+        depth--;
+        i += 7;
+        if (depth === 0) break;
+      } else { i++; }
+    }
+    segments.push({ type: 'html', content: remaining.slice(start, i) });
+    remaining = remaining.slice(i);
   }
   return segments;
 }
