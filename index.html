@@ -1039,9 +1039,27 @@ const LOADING_MESSAGES = [
 // ============================================================
 // === RPG ENGINE ===
 // ============================================================
-const CLASS_HP_DICE = { fighter: 8, mage: 4, cleric: 6, thief: 6 };
-const CLASS_NAMES   = { fighter: 'Guerreiro', mage: 'Mago', cleric: 'Clérigo', thief: 'Ladino' };
-const RACE_NAMES    = { humano: 'Humano', elfo: 'Elfo', anao: 'Anão', halfling: 'Halfling' };
+// Aliases de compatibilidade — leem de GAME DATA
+const CLASS_NAMES = Object.fromEntries(Object.entries(CLASSES).map(([k,v]) => [k, v.name]));
+const RACE_NAMES  = Object.fromEntries(Object.entries(RACES).map(([k,v])  => [k, v.name]));
+
+function calculateAttributes(raceId, clsId, backstoryId) {
+  const BASE = 8;
+  const race      = RACES[raceId]      || {};
+  const cls       = CLASSES[clsId]     || {};
+  const backstory = BACKSTORIES[backstoryId] || {};
+  const rb = race.bonuses      || {};
+  const cb = cls.bonuses       || {};
+  const bb = backstory.attrBonuses || {};
+  return {
+    str: BASE + (rb.str||0) + (cb.str||0) + (bb.str||0),
+    dex: BASE + (rb.dex||0) + (cb.dex||0) + (bb.dex||0),
+    con: BASE + (rb.con||0) + (cb.con||0) + (bb.con||0),
+    int: BASE + (rb.int||0) + (cb.int||0) + (bb.int||0),
+    wis: BASE + (rb.wis||0) + (cb.wis||0) + (bb.wis||0),
+    cha: BASE + (rb.cha||0) + (cb.cha||0) + (bb.cha||0),
+  };
+}
 
 const XP_TABLE = {
   fighter: [0, 2000, 4000,  8000, 16000, 32000,  64000, 120000, 240000, 360000],
@@ -1068,23 +1086,41 @@ function modStr(val) {
   return m === 0 ? '±0' : (m > 0 ? `+${m}` : `${m}`);
 }
 
-function createCharacter(name, race, cls) {
-  const str = roll3d6(), dex = roll3d6(), con = roll3d6(),
-        int_ = roll3d6(), wis = roll3d6(), cha = roll3d6();
-  const hpDie = CLASS_HP_DICE[cls];
-  const maxHp = Math.max(1, rollDie(hpDie) + attrMod(con));
+function createCharacter(name, raceId, clsId, backstoryId, freeAttrPoints = {}, allocatedSkills = {}) {
+  const attrs = calculateAttributes(raceId, clsId, backstoryId);
+  for (const [k, v] of Object.entries(freeAttrPoints)) {
+    if (attrs[k] !== undefined) attrs[k] = Math.min(18, attrs[k] + (+v || 0));
+  }
+  const cls       = CLASSES[clsId]     || CLASSES.fighter;
+  const race      = RACES[raceId]      || RACES.humano;
+  const backstory = BACKSTORIES[backstoryId] || BACKSTORIES.soldado;
+  const maxHp = Math.max(1, rollDie(cls.hpDie) + attrMod(attrs.con));
+
+  const skills = {};
+  for (const s of SKILLS) {
+    const base  = allocatedSkills[s] || 0;
+    const bonus = (backstory.skillBonuses || {})[s] || 0;
+    const bard  = clsId === 'bard' ? 1 : 0;
+    skills[s] = Math.min(8, base + bonus + bard);
+  }
+
   return {
-    name, race, cls,
+    name, race: raceId, cls: clsId, backstory: backstoryId,
     level: 1, xp: 0,
     hp: maxHp, maxHp,
-    str, dex, con, int: int_, wis, cha,
-    ca: 10 + attrMod(dex),
+    str: attrs.str, dex: attrs.dex, con: attrs.con,
+    int: attrs.int, wis: attrs.wis, cha: attrs.cha,
+    ca: 10 + attrMod(attrs.dex),
     gold: rollDie(6) * 10,
-    inventory: cls === 'fighter' ? ['⚔ Espada Longa', '🛡 Escudo de Madeira'] :
-               cls === 'mage'    ? ['📖 Livro de Feitiços', '🪄 Cajado']        :
-               cls === 'cleric'  ? ['✝ Símbolo Sagrado', '🪓 Maça']             :
-                                   ['🗡 Adaga', '🪝 Kit de Ladrão'],
+    skills,
+    inventory: getStartingInventory(clsId),
     saveThrows: { poison: 14, magic: 13, petrify: 12, breath: 15, spells: 13 },
+    racialAbility:  { ...race.ability,    usesLeft: race.ability.uses    },
+    classAbility:   { ...cls.active,      usesLeft: cls.active.uses      },
+    classPassive:   cls.passive.name,
+    backstoryPassive: backstory.passive?.name || '',
+    portrait: '',
+    dragonElement: raceId === 'draconato' ? 'fogo' : null,
   };
 }
 
@@ -1096,12 +1132,19 @@ function updateCharacterFromState(update) {
   if (!STATE.character) return;
   const c = STATE.character;
   if (update.hp        !== undefined) c.hp        = Math.min(+update.hp, c.maxHp);
-  if (update.maxHp     !== undefined) c.maxHp     = +update.maxHp;
+  if (update.maxHp     !== undefined) c.maxHp     = Math.max(1, +update.maxHp);
   if (update.xp        !== undefined) c.xp        = +update.xp;
-  if (update.gold      !== undefined) c.gold       = +update.gold;
+  if (update.gold      !== undefined) c.gold       = Math.max(0, +update.gold);
   if (update.level     !== undefined) c.level      = Math.max(1, Math.min(10, +update.level));
   if (update.ca        !== undefined) c.ca         = +update.ca;
-  if (update.inventory !== undefined) c.inventory  = update.inventory;
+  if (Array.isArray(update.inventory) && update.inventory.length > 0)
+    c.inventory = update.inventory;
+  if (update.skills && typeof update.skills === 'object')
+    Object.assign(c.skills, update.skills);
+  if (update.racialAbilityUses !== undefined)
+    c.racialAbility.usesLeft = Math.max(0, +update.racialAbilityUses);
+  if (update.classAbilityUses  !== undefined)
+    c.classAbility.usesLeft  = Math.max(0, +update.classAbilityUses);
 }
 
 function buildSystemPrompt(character, seed) {
