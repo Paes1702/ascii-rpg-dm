@@ -838,7 +838,7 @@ function updateCharacterFromState(update) {
   if (update.maxHp     !== undefined) c.maxHp     = +update.maxHp;
   if (update.xp        !== undefined) c.xp        = +update.xp;
   if (update.gold      !== undefined) c.gold       = +update.gold;
-  if (update.level     !== undefined) c.level      = +update.level;
+  if (update.level     !== undefined) c.level      = Math.max(1, Math.min(10, +update.level));
   if (update.ca        !== undefined) c.ca         = +update.ca;
   if (update.inventory !== undefined) c.inventory  = update.inventory;
 }
@@ -1215,7 +1215,8 @@ function spawnParticles(x, y) {
 
 function renderHpBar(hp, maxHp) {
   const total  = 10;
-  const filled = Math.max(0, Math.round((Math.max(0, hp) / maxHp) * total));
+  const safeMax = Math.max(1, maxHp);
+  const filled = Math.max(0, Math.round((Math.max(0, hp) / safeMax) * total));
   return '█'.repeat(filled) + '░'.repeat(total - filled);
 }
 
@@ -1245,7 +1246,7 @@ function updateCharacterPanel() {
     `CAR: ${c.cha} (${modStr(c.cha)})`,
   ].join('<br>'));
   setHTML('panel-inventory',
-    c.inventory.map(i => `<div>${i}</div>`).join('') +
+    c.inventory.map(i => `<div>${escapeHtml(String(i))}</div>`).join('') +
     `<div class="text-gold">💰 ${c.gold}gp</div>`
   );
 }
