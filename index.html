@@ -759,6 +759,27 @@ function getStartingInventory(clsId) {
   return inv[clsId] || ['🗡 Adaga'];
 }
 
+const BACKSTORIES = {
+  soldado:    { name: 'Soldado',        attrBonuses: { str:1,  dex:1        }, skillBonuses: { intimidacao:2, atletismo:2    }, passive: { name: 'Tática de Guerra', desc: '+1 em ataques quando aliados adjacentes' }, hook: 'Cicatrizes de uma guerra que nunca acabou para você' },
+  eremita:    { name: 'Eremita',        attrBonuses: { wis:2,  con:1        }, skillBonuses: { sobrevivencia:2, medicina:2   }, passive: { name: 'Resiliência',      desc: 'Regenera +1 HP extra por descanso longo' }, hook: 'Você aprendeu segredos que não deveriam ser conhecidos' },
+  nobre:      { name: 'Nobre',          attrBonuses: { cha:2,  int:1        }, skillBonuses: { persuasao:2, religiao:2       }, passive: { name: 'Influência',       desc: 'Desconto 10% em comércios; acesso a nobres' }, hook: 'Seu título atrai tanto aliados quanto assassinos' },
+  criminoso:  { name: 'Criminoso',      attrBonuses: { dex:1,  cha:1        }, skillBonuses: { furtividade:2, enganacao:2   }, passive: { name: 'Contatos',         desc: 'Conhece contatos do submundo em cada cidade' }, hook: 'Uma dívida com a Guilda ainda não foi paga' },
+  sabio:      { name: 'Sábio',          attrBonuses: { int:2,  wis:1        }, skillBonuses: { arcanismo:2, investigacao:2  }, passive: { name: 'Erudição',         desc: 'Identifica magias e itens automaticamente' }, hook: 'Uma descoberta proibida destruiu tudo que você amava' },
+  cacador:    { name: 'Caçador',        attrBonuses: { dex:2,  wis:1        }, skillBonuses: { rastreamento:2, sobrevivencia:2 }, passive: { name: 'Emboscador',    desc: 'Vantagem em emboscadas em terreno natural' }, hook: 'Você rastreia algo há anos — e agora ele te rastreia' },
+  orfao:      { name: 'Órfão das Ruas', attrBonuses: { dex:1,  con:1        }, skillBonuses: { furtividade:2, atletismo:2   }, passive: { name: 'Sobrevivente',     desc: 'Sobrevive com metade dos suprimentos normais' }, hook: 'Confiar nas pessoas é um luxo que você nunca teve' },
+  artesao:    { name: 'Artesão',        attrBonuses: { int:1,  con:1        }, skillBonuses: { ferramentas:2, investigacao:2 }, passive: { name: 'Mãos Habilidosas',desc: 'Repara equipamentos quebrados em descanso' }, hook: 'Sua obra-prima foi roubada — você sabe por quem' },
+  marinheiro: { name: 'Marinheiro',     attrBonuses: { con:2,  dex:1        }, skillBonuses: { atletismo:2, sobrevivencia:2 }, passive: { name: 'Pernas do Mar',    desc: 'Vantagem em ambientes aquáticos e navais' }, hook: 'Você perdeu seu navio e sua tripulação numa tempestade' },
+  acolito:    { name: 'Acólito',        attrBonuses: { wis:2,  cha:1        }, skillBonuses: { religiao:2, persuasao:2       }, passive: { name: 'Fé Protetora',    desc: '+2 em saves contra magia das trevas' }, hook: 'Sua fé foi abalada por algo que não deveria ter visto' },
+};
+
+const SKILLS = ['furtividade','atletismo','persuasao','intimidacao','enganacao','investigacao','arcanismo','sobrevivencia','medicina','rastreamento','ferramentas','religiao'];
+
+const SKILL_NAMES = { furtividade:'Furtividade', atletismo:'Atletismo', persuasao:'Persuasão', intimidacao:'Intimidação', enganacao:'Enganação', investigacao:'Investigação', arcanismo:'Arcanismo', sobrevivencia:'Sobrevivência', medicina:'Medicina', rastreamento:'Rastreamento', ferramentas:'Ferramentas', religiao:'Religião' };
+
+const SKILL_TOOLTIPS = { furtividade:'Mover sem ser detectado, emboscadas', atletismo:'Escalar, nadar, saltar, forcejamento', persuasao:'Convencer NPCs, negociar, diplomacia', intimidacao:'Assustar inimigos, arrancar informação', enganacao:'Mentir, disfarçar, blefar', investigacao:'Encontrar pistas, examinar cenas', arcanismo:'Identificar magia, itens mágicos, criaturas', sobrevivencia:'Rastrear, orientar-se, acampar', medicina:'Estabilizar aliados, tratar ferimentos', rastreamento:'Seguir pistas físicas, pegadas, rastros', ferramentas:'Arrombar fechaduras, armar armadilhas, reparar', religiao:'Conhecer divindades, rituais, mortos-vivos' };
+
+const ATTR_TOOLTIPS = { str:'Dano melee · Peso carregável · Atletismo', dex:'CA · Iniciativa · Ataques à distância · Furtividade', con:'HP máximo · Resistência a veneno e doenças', int:'Feitiços arcanos · Identificar itens · Investigação', wis:'Feitiços divinos · Percepção · Sobrevivência', cha:'Persuasão · Preço em comércios · Liderança' };
+
 // ============================================================
 // === ASCII ART LIBRARY ===
 // ============================================================
@@ -776,35 +797,122 @@ const LOGO_ASCII = ` ██████╗ ██╗   ██╗███╗   �
               ╚═════╝ ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝`;
 
 const CLASS_ART = {
-  fighter: `      O
-     /|\\
-    / | \\
-   /  |  \\
-  [##===##]
-      |
-     / \\
-    /   \\`,
-  mage: `      O
-     /|~
-    / | ~
-   ___| ~
-  (   )~
-   ---
-    |
-   /|\\`,
-  cleric: `      O
-    --|--
-     |+|
-     |||
-     | |
-    /   \\`,
-  thief: `      O
-     /|
-    / |_
-   /  | \\
-       |
-      /|\\
-     / | \\`,
+  fighter: `
+     ___
+    /☻  \\
+   | === |
+    \\___/
+  ╔═══════╗
+  ║ ⚔   ⚔║
+  ║▓▓▓▓▓▓▓║
+  ╠═══════╣
+  ║▒░▒░▒░▒║
+  ╚═══╤═══╝
+      │
+    ╱   ╲
+   ╱     ╲`,
+  mage: `
+    ╔═══╗
+    ║ * ║
+    ╚═╤═╝
+   (☻   )
+    ~│~│~
+  ╔══╧══╗
+  ║✦ ✦ ✦║
+  ║░░░░░║
+  ╚══╤══╝
+   ~~│~~
+    /│\\
+   / │ \\`,
+  cleric: `
+    ╔╦╗
+    ╠╬╣
+    ╚╩╝
+   (☻☻ )
+  ╔══╧══╗
+  ║  ✝  ║
+  ║▓░▓░▓║
+  ╠═════╣
+  ║░░░░░║
+  ╚══╤══╝
+    / \\
+   /   \\`,
+  thief: `
+  .~~~~~.
+ ( ☻    )
+  \\ ∧  /
+   ──╁──
+  ╔══╧══╗
+  ║▒▒▒▒▒║
+  ║  🗡  ║
+  ╠═════╣
+  ║░░░░░║
+  ╚══╤══╝
+    /│\\
+   / │ \\`,
+  barbarian: `
+    ∩∩∩
+   (☻☻☻)
+   ─────
+  ╔═════╗
+  ║▓▓▓▓▓║
+  ║█████║
+  ╠═════╣
+  ║  🪓  ║
+  ╚══╤══╝
+    ╱│╲
+   ╱╱│╲╲
+  ▔╱ │ ╲▔`,
+  paladin: `
+   ╔═══╗
+   ║ ✦ ║
+   ╚═╤═╝
+   (☻  )
+  ╔══╧══╗
+  ║⚔  ✝ ║
+  ║▓▓▓▓▓║
+  ╠═════╣
+  ║▒░▒░▒║
+  ╚══╤══╝
+    ╱│╲
+   ▔ │ ▔`,
+  ranger: `
+  .-..-.
+ (☻    ☻)
+  \\ ∧  /
+   ──╁──
+  ╔══╧══╗
+  ║▒░▒░▒║
+  ║  🏹  ║
+  ╠═════╣
+  ║░▒░▒░║
+  ╚══╤══╝
+    ╱│╲
+   ╱ │ ╲`,
+  druid: `
+  🌿🌿🌿
+   (☻  )
+  🌿──🌿
+  ╔══╧══╗
+  ║░▒░▒░║
+  ║  🌙  ║
+  ╠═════╣
+  ║▒░▒░▒║
+  ╚══╤══╝
+   ~~~│~~
+    / │ \\`,
+  bard: `
+  .~~~~~.
+  (☻ ♪  )
+   ─────
+  ╔══╧══╗
+  ║♫ ♩ ♫║
+  ║▒░▒░▒║
+  ╠═════╣
+  ║  🎸  ║
+  ╚══╤══╝
+    ╱│╲
+   ╱ │ ╲`,
 };
 
 const CLASS_DESC = {
@@ -815,47 +923,56 @@ const CLASS_DESC = {
 };
 
 const ENEMY_ART = {
-  goblin: `    .---.
-   ( o o )
-    \\ ^ /
-   __|_|__
-  /|     |\\
- / |_____|\\
-      |
-     / \\`,
-  skeleton: `    .--.
-   |o  o|
-   | -- |
-    \\__/
-    |  |
-   /|  |\\
-  / |  | \\
-      |
-     / \\`,
-  dragon: `       /\\  /\\
-      /  \\/  \\
-     / /\\  /\\ \\
-    | /  \\/  \\ |
-    |/   /\\   \\|
-    /   /  \\   \\
-   /   / /\\ \\   \\
-  <===<_/  \\_>===>
-   \\   \\ \\/ /   /
-    \\   \\  /   /
-     \\   \\/   /
-      \\  /\\  /
-       \\/  \\/`,
-  troll: `     .----.
-    /  o o \\
-   |  \\___/  |
-    \\       /
-   .=|_____|=.
-  / /|     |\\ \\
- | | |     | | |
-  \\ \\|_____|/ /
-      |   |
-     /|   |\\
-    / |   | \\`,
+  goblin: `
+   .----.
+  ( ◉  ◉)
+  |  ▽  |
+  |▒▒▒▒▒|
+  ╔══╧══╗
+  ║░░░░░║
+  ║  🗡  ║
+  ╚══╤══╝
+    ╱│╲
+   ╱ │ ╲`,
+  skeleton: `
+   .----.
+  |◉   ◉|
+  | --- |
+   ╲___╱
+  ╔══╧══╗
+  ║░ █ ░║
+  ║░███░║
+  ╠═════╣
+  ║░ █ ░║
+  ╚╤═══╤╝
+   │   │
+  ╱     ╲`,
+  dragon: `
+    /╲╲/╲
+   /  ╲╱  ╲
+  /   /╲   ╲
+ | ◉ /▓▓╲ ◉|
+ |  /▓████╲ |
+  ╲▒████████▒╱
+ <══<  ▓▓▓  >══>
+  ╱▒████████▒╲
+   ╲▓██████▓╱
+    ╲▓████▓╱
+     ╲▓▓▓▓╱
+      ╲▓▓╱`,
+  troll: `
+  .-------.
+ /◉◉     ◉◉╲
+|   ╲___╱   |
+|   /░░░╲   |
+ ╲ /░░░░░╲ ╱
+ ╔═════════╗
+ ║▓▓▓▓▓▓▓▓▓║
+ ╠═════════╣
+ ║▒░▒░▒░▒░▒║
+ ╚═╤═════╤═╝
+   │     │
+  ╱       ╲`,
   chest: `  .---------.
   |_________|
   |  .---.  |
