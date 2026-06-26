@@ -562,56 +562,118 @@ select option { background: var(--bg-secondary); }
 
   <!-- SCREEN 2: Character Creation -->
   <div id="screen-create" class="screen">
-    <div style="width:min(800px,100%);display:flex;flex-direction:column;gap:1rem">
-      <h1 class="font-vt323 text-highlight" style="font-size:2rem;text-align:center">
-        ╔══ CRIAÇÃO DE PERSONAGEM ══╗
-      </h1>
+  <div style="width:min(860px,100%);display:flex;flex-direction:column;gap:0.5rem;padding:1rem">
+    <h1 class="font-vt323 text-highlight" style="font-size:2rem;text-align:center">
+      ╔══ CRIAÇÃO DE PERSONAGEM ══╗
+    </h1>
+
+    <!-- Step indicator -->
+    <div class="wizard-steps">
+      <span class="wizard-step active" id="step-ind-1">1. Identidade</span>
+      <span class="wizard-step" id="step-ind-2">2. Atributos</span>
+      <span class="wizard-step" id="step-ind-3">3. Skills</span>
+      <span class="wizard-step" id="step-ind-4">4. Confirmação</span>
+    </div>
+
+    <!-- STEP 1: Identidade -->
+    <div class="wizard-panel active" id="step-1">
       <div class="create-grid">
-        <div style="display:flex;flex-direction:column;gap:0.75rem">
+        <div style="display:flex;flex-direction:column;gap:0.6rem">
           <div>
-            <div class="text-dim" style="font-size:12px;margin-bottom:0.25rem">NOME DO HERÓI:</div>
-            <input type="text" id="char-name" placeholder="Thorin Oakmantle...">
+            <div class="text-dim" style="font-size:12px;margin-bottom:0.2rem">NOME DO HERÓI:</div>
+            <input type="text" id="char-name" placeholder="Nome do seu personagem...">
           </div>
           <div>
-            <div class="text-dim" style="font-size:12px;margin-bottom:0.25rem">RAÇA:</div>
+            <div class="text-dim" style="font-size:12px;margin-bottom:0.2rem">RAÇA:</div>
             <select id="char-race">
               <option value="humano">Humano</option>
               <option value="elfo">Elfo</option>
               <option value="anao">Anão</option>
               <option value="halfling">Halfling</option>
+              <option value="orc">Orc</option>
+              <option value="gnomo">Gnomo</option>
+              <option value="meioElfo">Meio-Elfo</option>
+              <option value="tiefling">Tiefling</option>
+              <option value="draconato">Draconato</option>
+            </select>
+          </div>
+          <div id="dragonElementRow">
+            <div class="text-dim" style="font-size:12px;margin-bottom:0.2rem">ELEMENTO DO SOPRO:</div>
+            <select id="dragon-element">
+              <option value="fogo">🔥 Fogo</option>
+              <option value="gelo">❄ Gelo</option>
+              <option value="relampago">⚡ Relâmpago</option>
             </select>
           </div>
           <div>
-            <div class="text-dim" style="font-size:12px;margin-bottom:0.25rem">CLASSE:</div>
+            <div class="text-dim" style="font-size:12px;margin-bottom:0.2rem">CLASSE:</div>
             <select id="char-class">
               <option value="fighter">Guerreiro (d8 HP)</option>
               <option value="mage">Mago (d4 HP)</option>
               <option value="cleric">Clérigo (d6 HP)</option>
               <option value="thief">Ladino (d6 HP)</option>
+              <option value="barbarian">Bárbaro (d12 HP)</option>
+              <option value="paladin">Paladino (d10 HP)</option>
+              <option value="ranger">Ranger (d8 HP)</option>
+              <option value="druid">Druida (d8 HP)</option>
+              <option value="bard">Bardo (d8 HP)</option>
             </select>
           </div>
-          <button class="btn" id="btn-roll-stats">🎲 ROLAR ATRIBUTOS</button>
-          <div class="attr-grid" id="attr-grid">
-            <div class="attr-item"><span class="attr-value" id="attr-str">?</span><span class="text-dim" style="font-size:11px">FOR</span></div>
-            <div class="attr-item"><span class="attr-value" id="attr-dex">?</span><span class="text-dim" style="font-size:11px">DES</span></div>
-            <div class="attr-item"><span class="attr-value" id="attr-con">?</span><span class="text-dim" style="font-size:11px">CON</span></div>
-            <div class="attr-item"><span class="attr-value" id="attr-int">?</span><span class="text-dim" style="font-size:11px">INT</span></div>
-            <div class="attr-item"><span class="attr-value" id="attr-wis">?</span><span class="text-dim" style="font-size:11px">SAB</span></div>
-            <div class="attr-item"><span class="attr-value" id="attr-cha">?</span><span class="text-dim" style="font-size:11px">CAR</span></div>
+          <div>
+            <div class="text-dim" style="font-size:12px;margin-bottom:0.2rem">BACKSTORY:</div>
+            <select id="char-backstory">
+              <option value="soldado">Soldado</option>
+              <option value="eremita">Eremita</option>
+              <option value="nobre">Nobre</option>
+              <option value="criminoso">Criminoso</option>
+              <option value="sabio">Sábio</option>
+              <option value="cacador">Caçador</option>
+              <option value="orfao">Órfão das Ruas</option>
+              <option value="artesao">Artesão</option>
+              <option value="marinheiro">Marinheiro</option>
+              <option value="acolito">Acólito</option>
+            </select>
           </div>
-          <div id="attr-mods" class="text-dim" style="font-size:11px;line-height:1.8"></div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:0.75rem">
-          <pre class="class-art" id="class-art-display"></pre>
-          <div id="class-desc" class="text-dim" style="font-size:12px;line-height:1.6"></div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem">
+          <pre class="class-art" id="class-art-display" style="font-size:13px"></pre>
+          <div id="step1-preview" style="font-size:11px;line-height:1.7"></div>
         </div>
-      </div>
-      <div style="display:flex;gap:1rem;justify-content:center">
-        <button class="btn" id="btn-back-welcome">[ VOLTAR ]</button>
-        <button class="btn btn-highlight" id="btn-embark" disabled>[ EMBARCAR NA AVENTURA ]</button>
       </div>
     </div>
+
+    <!-- STEP 2: Atributos -->
+    <div class="wizard-panel" id="step-2">
+      <div class="text-dim" style="font-size:12px;margin-bottom:0.5rem">
+        Atributos calculados pela combinação de raça + classe + backstory.<br>
+        Distribua <strong id="free-pts-display" class="text-highlight">5</strong> pontos livres adicionais:
+      </div>
+      <div class="attr-alloc-grid" id="attr-alloc-grid"></div>
+    </div>
+
+    <!-- STEP 3: Skills -->
+    <div class="wizard-panel" id="step-3">
+      <div class="text-dim" style="font-size:12px;margin-bottom:0.5rem">
+        Distribua <strong id="skill-pts-display" class="text-highlight">5</strong> pontos de skill
+        (bônus da backstory já aplicados). Máximo 4 por skill na criação.
+      </div>
+      <div class="skill-grid" id="skill-alloc-grid"></div>
+    </div>
+
+    <!-- STEP 4: Confirmação -->
+    <div class="wizard-panel" id="step-4">
+      <div id="step4-preview" style="font-size:12px;line-height:1.8"></div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="wizard-nav">
+      <button class="btn" id="btn-back-welcome">[ INÍCIO ]</button>
+      <button class="btn" id="btn-wizard-prev" disabled>[ ← ANTERIOR ]</button>
+      <button class="btn btn-highlight" id="btn-wizard-next">[ PRÓXIMO → ]</button>
+      <button class="btn btn-highlight" id="btn-embark" style="display:none">[ EMBARCAR NA AVENTURA ]</button>
+    </div>
   </div>
+</div>
 
   <!-- SCREEN 3: Game -->
   <div id="screen-game" class="screen">
@@ -1769,6 +1831,207 @@ async function sendToGemini(userMessage) {
 // ============================================================
 // === GAME LOOP ===
 // ============================================================
+
+// === WIZARD ===
+const WIZARD_STATE = {
+  step: 1,
+  freeAttr: { str:0, dex:0, con:0, int:0, wis:0, cha:0 },
+  freePtsLeft: 5,
+  skillAlloc: {},
+  skillPtsLeft: 5,
+};
+
+function wizardRaceId()      { return document.getElementById('char-race')?.value      || 'humano'; }
+function wizardClsId()       { return document.getElementById('char-class')?.value     || 'fighter'; }
+function wizardBackstoryId() { return document.getElementById('char-backstory')?.value || 'soldado'; }
+
+function goToStep(n) {
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById(`step-${i}`)?.classList.toggle('active', i === n);
+    document.getElementById(`step-ind-${i}`)?.classList.toggle('active', i === n);
+  }
+  const prevBtn  = document.getElementById('btn-wizard-prev');
+  const nextBtn  = document.getElementById('btn-wizard-next');
+  const embarkBtn= document.getElementById('btn-embark');
+  prevBtn.disabled = n === 1;
+  nextBtn.style.display   = n < 4 ? '' : 'none';
+  embarkBtn.style.display = n === 4 ? '' : 'none';
+  WIZARD_STATE.step = n;
+  if (n === 2) renderAttrStep();
+  if (n === 3) renderSkillStep();
+  if (n === 4) renderConfirmStep();
+}
+
+function updateStep1Preview() {
+  const rId = wizardRaceId(), cId = wizardClsId(), bId = wizardBackstoryId();
+  const race = RACES[rId], cls = CLASSES[cId], backstory = BACKSTORIES[bId];
+  const artEl = document.getElementById('class-art-display');
+  if (artEl) artEl.textContent = CLASS_ART[cId] || '';
+
+  const previewEl = document.getElementById('step1-preview');
+  if (!previewEl) return;
+
+  const attrs = calculateAttributes(rId, cId, bId);
+  const attrNames = { str:'FOR', dex:'DES', con:'CON', int:'INT', wis:'SAB', cha:'CAR' };
+  const attrLine = Object.entries(attrNames).map(([k,n]) => `${n}: <span class="text-highlight">${attrs[k]}</span>`).join(' · ');
+
+  const dragonRow = document.getElementById('dragonElementRow');
+  if (dragonRow) dragonRow.style.display = rId === 'draconato' ? '' : 'none';
+
+  previewEl.innerHTML = `
+    <div class="text-highlight" style="font-size:13px">⚔ ${cls.name} · ${race.name}</div>
+    <div class="text-dim" style="font-size:11px">HP: d${cls.hpDie} &nbsp;|&nbsp; ${attrLine}</div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:0.4rem 0">
+    <div><span class="text-highlight">Habilidade Racial:</span> <strong>${race.ability.name}</strong></div>
+    <div class="text-dim" style="font-size:11px">${race.ability.desc}</div>
+    <div style="margin-top:0.3rem"><span class="text-highlight">Habilidade de Classe:</span> <strong>${cls.active.name}</strong></div>
+    <div class="text-dim" style="font-size:11px">${cls.active.desc}</div>
+    <div class="text-dim" style="font-size:11px">Passiva: ${cls.passive.name} — ${cls.passive.desc}</div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:0.4rem 0">
+    <div><span class="text-highlight">Backstory: ${backstory.name}</span></div>
+    <div class="text-dim" style="font-size:11px">"${backstory.hook}"</div>
+    <div class="text-dim" style="font-size:11px">Passiva: ${backstory.passive?.name} — ${backstory.passive?.desc}</div>
+  `;
+}
+
+function renderAttrStep() {
+  const rId = wizardRaceId(), cId = wizardClsId(), bId = wizardBackstoryId();
+  const base = calculateAttributes(rId, cId, bId);
+  const grid = document.getElementById('attr-alloc-grid');
+  if (!grid) return;
+  const attrKeys = ['str','dex','con','int','wis','cha'];
+  const attrLabels = { str:'FOR', dex:'DES', con:'CON', int:'INT', wis:'SAB', cha:'CAR' };
+  grid.innerHTML = attrKeys.map(k => `
+    <div class="attr-alloc-item">
+      <span class="attr-alloc-val" id="aav-${k}">${base[k] + (WIZARD_STATE.freeAttr[k]||0)}</span>
+      <span class="text-dim" style="font-size:10px">${attrLabels[k]}</span>
+      <span class="attr-alloc-base text-dim">base ${base[k]}</span>
+      <div class="attr-alloc-controls">
+        <button class="skill-btn" id="attr-minus-${k}" onclick="adjustFreeAttr('${k}',-1)">−</button>
+        <span style="font-size:11px;color:var(--text-dim)">${WIZARD_STATE.freeAttr[k]||0}</span>
+        <button class="skill-btn" id="attr-plus-${k}"  onclick="adjustFreeAttr('${k}',+1)">+</button>
+      </div>
+    </div>
+  `).join('');
+  updateFreePtsDisplay();
+}
+
+function adjustFreeAttr(attr, delta) {
+  const rId = wizardRaceId(), cId = wizardClsId(), bId = wizardBackstoryId();
+  const base = calculateAttributes(rId, cId, bId);
+  const cur  = WIZARD_STATE.freeAttr[attr] || 0;
+  const newVal = cur + delta;
+  const total  = base[attr] + newVal;
+  if (delta > 0 && (WIZARD_STATE.freePtsLeft <= 0 || total > 18)) return;
+  if (delta < 0 && newVal < 0) return;
+  WIZARD_STATE.freeAttr[attr] = newVal;
+  WIZARD_STATE.freePtsLeft -= delta;
+  const valEl = document.getElementById(`aav-${attr}`);
+  if (valEl) valEl.textContent = total;
+  const plusEl  = document.getElementById(`attr-plus-${attr}`);
+  const minusEl = document.getElementById(`attr-minus-${attr}`);
+  if (plusEl)  plusEl.disabled  = WIZARD_STATE.freePtsLeft <= 0 || total >= 18;
+  if (minusEl) minusEl.disabled = newVal <= 0;
+  updateFreePtsDisplay();
+}
+
+function updateFreePtsDisplay() {
+  const el = document.getElementById('free-pts-display');
+  if (el) el.textContent = WIZARD_STATE.freePtsLeft;
+}
+
+function renderSkillStep() {
+  const bId = wizardBackstoryId();
+  const backstory = BACKSTORIES[bId] || {};
+  const cId = wizardClsId();
+  const isBard = cId === 'bard';
+  const isHuman = wizardRaceId() === 'humano';
+  const totalPts = 5 + (isHuman ? 1 : 0);
+  if (WIZARD_STATE.skillPtsLeft === 5 && totalPts !== 5) {
+    WIZARD_STATE.skillPtsLeft = totalPts;
+  }
+  const grid = document.getElementById('skill-alloc-grid');
+  if (!grid) return;
+  grid.innerHTML = SKILLS.map(s => {
+    const bonus   = (backstory.skillBonuses || {})[s] || 0;
+    const bardBonus = isBard ? 1 : 0;
+    const alloc   = WIZARD_STATE.skillAlloc[s] || 0;
+    const total   = alloc + bonus + bardBonus;
+    return `
+      <div class="skill-item" title="${SKILL_TOOLTIPS[s] || ''}">
+        <span class="skill-name attr-tooltip" data-tip="${SKILL_TOOLTIPS[s]||''}">${SKILL_NAMES[s]}</span>
+        <div class="skill-controls">
+          <button class="skill-btn" onclick="adjustSkill('${s}',-1)" id="sk-minus-${s}">−</button>
+          <span class="skill-val" id="sk-val-${s}">${total}</span>
+          <button class="skill-btn" onclick="adjustSkill('${s}',+1)" id="sk-plus-${s}">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  updateSkillPtsDisplay();
+}
+
+function adjustSkill(skill, delta) {
+  const bId = wizardBackstoryId();
+  const backstory = BACKSTORIES[bId] || {};
+  const isBard = wizardClsId() === 'bard';
+  const bonus = ((backstory.skillBonuses || {})[skill] || 0) + (isBard ? 1 : 0);
+  const cur   = WIZARD_STATE.skillAlloc[skill] || 0;
+  const newAlloc = cur + delta;
+  const newTotal = newAlloc + bonus;
+  if (delta > 0 && (WIZARD_STATE.skillPtsLeft <= 0 || newTotal > 4)) return;
+  if (delta < 0 && newAlloc < 0) return;
+  WIZARD_STATE.skillAlloc[skill] = newAlloc;
+  WIZARD_STATE.skillPtsLeft -= delta;
+  const valEl   = document.getElementById(`sk-val-${skill}`);
+  const plusEl  = document.getElementById(`sk-plus-${skill}`);
+  const minusEl = document.getElementById(`sk-minus-${skill}`);
+  if (valEl)   valEl.textContent  = newTotal;
+  if (plusEl)  plusEl.disabled    = WIZARD_STATE.skillPtsLeft <= 0 || newTotal >= 4;
+  if (minusEl) minusEl.disabled   = newAlloc <= 0;
+  updateSkillPtsDisplay();
+}
+
+function updateSkillPtsDisplay() {
+  const el = document.getElementById('skill-pts-display');
+  if (el) el.textContent = WIZARD_STATE.skillPtsLeft;
+}
+
+function renderConfirmStep() {
+  const name = document.getElementById('char-name')?.value.trim() || 'Aventureiro';
+  const rId  = wizardRaceId(), cId = wizardClsId(), bId = wizardBackstoryId();
+  const race = RACES[rId], cls = CLASSES[cId], backstory = BACKSTORIES[bId];
+  const attrs = calculateAttributes(rId, cId, bId);
+  for (const [k,v] of Object.entries(WIZARD_STATE.freeAttr)) attrs[k] = Math.min(18, attrs[k] + v);
+  const attrNames = { str:'FOR', dex:'DES', con:'CON', int:'INT', wis:'SAB', cha:'CAR' };
+  const attrLine = Object.entries(attrNames).map(([k,n]) =>
+    `<span>${n}: <span class="text-highlight">${attrs[k]}</span> (${modStr(attrs[k])})</span>`
+  ).join(' ');
+  const skillLines = SKILLS.filter(s => {
+    const bonus = ((backstory.skillBonuses||{})[s]||0) + (cId==='bard'?1:0);
+    return (WIZARD_STATE.skillAlloc[s]||0) + bonus > 0;
+  }).map(s => {
+    const v = (WIZARD_STATE.skillAlloc[s]||0) + ((backstory.skillBonuses||{})[s]||0) + (cId==='bard'?1:0);
+    return `${SKILL_NAMES[s]}: <span class="text-highlight">${v}</span>`;
+  }).join(' · ') || 'nenhuma';
+
+  const previewEl = document.getElementById('step4-preview');
+  if (!previewEl) return;
+  previewEl.innerHTML = `
+    <div class="text-highlight font-vt323" style="font-size:1.5rem">${escapeHtml(name)}</div>
+    <div class="text-dim">${race.name} · ${cls.name} · ${backstory.name} · Nível 1</div>
+    <hr class="sheet-divider">
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem">${attrLine}</div>
+    <hr class="sheet-divider">
+    <div><span class="text-highlight">Skills:</span> ${skillLines}</div>
+    <div><span class="text-highlight">Habilidade Racial:</span> ${race.ability.name} — ${race.ability.desc}</div>
+    <div><span class="text-highlight">Habilidade de Classe:</span> ${cls.active.name} — ${cls.active.desc}</div>
+    <div><span class="text-highlight">Passiva:</span> ${cls.passive.name} — ${cls.passive.desc}</div>
+    <div><span class="text-highlight">Backstory Passiva:</span> ${backstory.passive?.name} — ${backstory.passive?.desc}</div>
+    <div style="margin-top:0.5rem;font-style:italic;color:var(--text-dim)">"${backstory.hook}"</div>
+  `;
+}
+
 function updateClassDisplay(cls) {
   const artEl  = document.getElementById('class-art-display');
   const descEl = document.getElementById('class-desc');
