@@ -33,6 +33,7 @@
   --text-danger:    #ff3333;
   --text-magic:     #aa44ff;
   --text-gold:      #ffd700;
+  --text-npc:       #4dd9ff;
   --cursor:         #00ff41;
   --scanline:       rgba(0, 255, 65, 0.03);
 }
@@ -108,6 +109,106 @@ body::after {
   animation: rise 1.5s ease-out forwards;
   z-index: 500;
 }
+
+/* Speaker colors */
+.speaker-npc    { color: var(--text-npc);    display: block; margin: 0.3rem 0; }
+.speaker-enemy  { color: var(--text-danger); display: block; margin: 0.3rem 0; }
+.speaker-player { color: var(--text-highlight); display: block; margin: 0.3rem 0; }
+.speaker-label  { opacity: 0.65; font-size: 11px; margin-right: 0.4rem; }
+
+/* Attribute tooltips */
+.attr-tooltip { position: relative; cursor: help; text-decoration: underline dotted; }
+.attr-tooltip::after {
+  content: attr(data-tip);
+  position: absolute; bottom: 110%; left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-panel); border: 1px solid var(--border);
+  color: var(--text-dim); font-size: 11px; padding: 0.3rem 0.6rem;
+  white-space: nowrap; pointer-events: none; opacity: 0;
+  transition: opacity 0.15s; z-index: 300; border-radius: 2px;
+}
+.attr-tooltip:hover::after { opacity: 1; }
+
+/* Character creation wizard */
+.wizard-steps {
+  display: flex; gap: 0.5rem; justify-content: center;
+  padding: 0.75rem 0; flex-wrap: wrap;
+}
+.wizard-step {
+  font-size: 12px; color: var(--text-dim);
+  padding: 0.2rem 0.75rem; border: 1px solid var(--border);
+}
+.wizard-step.active { color: var(--text-highlight); border-color: var(--text-highlight); }
+
+.wizard-panel { display: none; width: 100%; }
+.wizard-panel.active { display: block; }
+
+.wizard-nav {
+  display: flex; gap: 0.75rem; justify-content: center;
+  padding: 0.75rem 0; flex-wrap: wrap;
+}
+
+.skill-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem; margin: 0.5rem 0;
+}
+.skill-item {
+  display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid var(--border); background: var(--bg-secondary);
+  padding: 0.25rem 0.4rem; font-size: 12px;
+}
+.skill-item .skill-name { flex: 1; }
+.skill-item .skill-controls { display: flex; align-items: center; gap: 0.25rem; }
+.skill-item .skill-val { width: 1.5rem; text-align: center; color: var(--text-highlight); }
+.skill-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-dim); font-size: 11px; cursor: pointer;
+  padding: 0 0.3rem; line-height: 1.4;
+}
+.skill-btn:hover { color: var(--text-main); border-color: var(--text-main); }
+.skill-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.attr-alloc-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem; margin: 0.5rem 0;
+}
+.attr-alloc-item {
+  border: 1px solid var(--border); background: var(--bg-secondary);
+  padding: 0.4rem; text-align: center;
+}
+.attr-alloc-val {
+  font-family: 'VT323', monospace; font-size: 2rem;
+  color: var(--text-highlight); display: block;
+}
+.attr-alloc-base { font-size: 10px; color: var(--text-dim); }
+.attr-alloc-controls { display: flex; justify-content: center; gap: 0.25rem; margin-top: 0.2rem; }
+
+/* Character sheet overlay */
+#modal-sheet {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.92); z-index: 900;
+  align-items: center; justify-content: center;
+  flex-direction: column; padding: 1.5rem; overflow-y: auto;
+}
+#modal-sheet.active { display: flex; }
+
+.sheet-box {
+  border: 1px solid var(--border); background: var(--bg-panel);
+  padding: 1rem; width: min(580px, 100%); font-size: 12px; line-height: 1.7;
+}
+.sheet-divider {
+  border: none; border-top: 1px solid var(--border); margin: 0.5rem 0;
+}
+.sheet-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.sheet-ability {
+  border: 1px solid var(--border); padding: 0.3rem 0.5rem;
+  background: var(--bg-secondary); font-size: 11px;
+}
+.sheet-ability-name { color: var(--text-highlight); }
+.sheet-ability-uses { color: var(--text-dim); float: right; }
+
+/* Draconato element select in creation */
+#dragonElementRow { display: none; }
 
 /* ============================================================
    WELCOME SCREEN
