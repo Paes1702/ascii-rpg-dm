@@ -688,6 +688,7 @@ select option { background: var(--bg-secondary); }
           <input type="text" id="player-input" placeholder="O que você faz?" autocomplete="off" spellcheck="false">
         </div>
         <div class="quick-actions">
+          <button class="quick-btn" id="btn-open-sheet" style="border-color:var(--text-highlight);color:var(--text-highlight)">[FICHA]</button>
           <button class="quick-btn" data-action="atacar">Atacar</button>
           <button class="quick-btn" data-action="examinar o ambiente">Examinar</button>
           <button class="quick-btn" data-action="verificar inventário">Inventário</button>
@@ -731,6 +732,15 @@ select option { background: var(--bg-secondary); }
           <span id="dice-label" style="font-size:12px" class="text-dim">aguardando...</span>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Character Sheet -->
+  <div id="modal-sheet">
+    <div class="sheet-box">
+      <div id="sheet-content"></div>
+      <hr class="sheet-divider">
+      <button class="btn" onclick="closeSheet()" style="width:100%">[ FECHAR — ESC ou I ]</button>
     </div>
   </div>
 
@@ -1648,17 +1658,90 @@ function updateCharacterPanel() {
   set('panel-ca',       `CA: ${c.ca}`);
   set('panel-xp',       `XP: ${c.xp} / ${xpForLevel(c.cls, c.level)}`);
   setHTML('panel-attrs', [
-    `FOR: ${c.str} (${modStr(c.str)})`,
-    `DES: ${c.dex} (${modStr(c.dex)})`,
-    `CON: ${c.con} (${modStr(c.con)})`,
-    `INT: ${c.int} (${modStr(c.int)})`,
-    `SAB: ${c.wis} (${modStr(c.wis)})`,
-    `CAR: ${c.cha} (${modStr(c.cha)})`,
+    `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS.str}">FOR: ${c.str} (${modStr(c.str)})</span>`,
+    `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS.dex}">DES: ${c.dex} (${modStr(c.dex)})</span>`,
+    `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS.con}">CON: ${c.con} (${modStr(c.con)})</span>`,
+    `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS.int}">INT: ${c.int} (${modStr(c.int)})</span>`,
+    `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS.wis}">SAB: ${c.wis} (${modStr(c.wis)})</span>`,
+    `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS.cha}">CAR: ${c.cha} (${modStr(c.cha)})</span>`,
   ].join('<br>'));
   setHTML('panel-inventory',
     c.inventory.map(i => `<div>${escapeHtml(String(i))}</div>`).join('') +
     `<div class="text-gold">💰 ${c.gold}gp</div>`
   );
+}
+
+function openSheet() {
+  const modal = document.getElementById('modal-sheet');
+  if (!modal) return;
+  renderSheet();
+  modal.classList.add('active');
+}
+
+function closeSheet() {
+  document.getElementById('modal-sheet')?.classList.remove('active');
+}
+
+function renderSheet() {
+  const c = STATE.character;
+  if (!c) return;
+  const el = document.getElementById('sheet-content');
+  if (!el) return;
+
+  const race      = RACES[c.race]      || {};
+  const cls       = CLASSES[c.cls]     || {};
+  const backstory = BACKSTORIES[c.backstory] || {};
+
+  const attrKeys   = ['str','dex','con','int','wis','cha'];
+  const attrLabels = { str:'FOR', dex:'DES', con:'CON', int:'INT', wis:'SAB', cha:'CAR' };
+  const attrHtml = attrKeys.map(k =>
+    `<span class="attr-tooltip" data-tip="${ATTR_TOOLTIPS[k]||''}">${attrLabels[k]}: <span class="text-highlight">${c[k]}</span> (${modStr(c[k])})</span>`
+  ).join(' &nbsp; ');
+
+  const skillHtml = SKILLS.filter(s => (c.skills?.[s] || 0) > 0)
+    .map(s => `<span class="attr-tooltip" data-tip="${SKILL_TOOLTIPS[s]||''}">${SKILL_NAMES[s]}: <span class="text-highlight">${c.skills[s]}</span></span>`)
+    .join(' · ') || '<span class="text-dim">nenhuma skill treinada</span>';
+
+  const invHtml = (c.inventory || []).map(i => `<div>· ${escapeHtml(String(i))}</div>`).join('') +
+    `<div class="text-gold">· 💰 ${c.gold}gp</div>`;
+
+  const hpPct = c.hp / c.maxHp;
+  const hpColor = hpPct > 0.5 ? 'var(--text-main)' : hpPct > 0.25 ? 'var(--text-highlight)' : 'var(--text-danger)';
+
+  el.innerHTML = `
+    <div class="text-highlight font-vt323" style="font-size:1.8rem">${escapeHtml(c.name)}</div>
+    <div class="text-dim">${race.name||c.race} · ${cls.name||c.cls} · ${backstory.name||c.backstory} · Nível ${c.level}</div>
+    <hr class="sheet-divider">
+    <div>HP: <span style="color:${hpColor}">${renderHpBar(c.hp,c.maxHp)}</span> ${c.hp}/${c.maxHp} &nbsp;|&nbsp; CA: ${c.ca} &nbsp;|&nbsp; XP: ${c.xp}/${xpForLevel(c.cls,c.level)}</div>
+    <hr class="sheet-divider">
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem 1rem">${attrHtml}</div>
+    <hr class="sheet-divider">
+    <div><span class="text-highlight">Skills:</span> ${skillHtml}</div>
+    <hr class="sheet-divider">
+    <div class="sheet-grid-2">
+      <div>
+        <div class="text-highlight" style="font-size:11px">HABILIDADE RACIAL</div>
+        <div class="sheet-ability">
+          <span class="sheet-ability-name">${c.racialAbility?.name||'—'}</span>
+          <span class="sheet-ability-uses">${c.racialAbility?.type === 'passive' ? 'passiva' : `${c.racialAbility?.usesLeft||0} uso(s)`}</span>
+          <div class="text-dim" style="font-size:10px">${c.racialAbility?.desc||''}</div>
+        </div>
+      </div>
+      <div>
+        <div class="text-highlight" style="font-size:11px">HABILIDADE DE CLASSE</div>
+        <div class="sheet-ability">
+          <span class="sheet-ability-name">${c.classAbility?.name||'—'}</span>
+          <span class="sheet-ability-uses">${c.classAbility?.usesLeft||0} uso(s)</span>
+          <div class="text-dim" style="font-size:10px">${c.classAbility?.desc||''}</div>
+        </div>
+      </div>
+    </div>
+    <hr class="sheet-divider">
+    <div class="text-highlight" style="font-size:11px">INVENTÁRIO</div>
+    <div style="columns:2;font-size:11px">${invHtml}</div>
+    ${backstory.passive ? `<hr class="sheet-divider"><div class="text-dim" style="font-size:11px">Passiva backstory: <strong>${backstory.passive.name}</strong> — ${backstory.passive.desc}</div>` : ''}
+    ${c.portrait ? `<hr class="sheet-divider"><pre style="color:var(--text-highlight);font-size:11px;line-height:1.1">${escapeHtml(c.portrait)}</pre>` : ''}
+  `;
 }
 
 function showGameOverModal(isVictory) {
@@ -2101,6 +2184,8 @@ function updateSkillPtsDisplay() {
 
 window.adjustFreeAttr = adjustFreeAttr;
 window.adjustSkill    = adjustSkill;
+window.openSheet      = openSheet;
+window.closeSheet     = closeSheet;
 
 function renderConfirmStep() {
   const name = document.getElementById('char-name')?.value.trim() || 'Aventureiro';
@@ -2284,6 +2369,18 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       STATE.skipTyping = true;
     }
+    if ((e.key === 'i' || e.key === 'I') && document.activeElement !== playerInput) {
+      const modal = document.getElementById('modal-sheet');
+      if (modal?.classList.contains('active')) closeSheet();
+      else if (STATE.character) openSheet();
+    }
+    if (e.key === 'Escape') {
+      closeSheet();
+    }
+  });
+
+  document.getElementById('btn-open-sheet')?.addEventListener('click', () => {
+    if (STATE.character) openSheet();
   });
   document.getElementById('narrative-area')?.addEventListener('click', () => {
     if (STATE.isTyping) STATE.skipTyping = true;
