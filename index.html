@@ -1211,34 +1211,53 @@ function updateCharacterFromState(update) {
 
 function buildSystemPrompt(character, seed) {
   const c = character;
+  const race      = RACES[c.race]      || {};
+  const cls       = CLASSES[c.cls]     || {};
+  const backstory = BACKSTORIES[c.backstory] || {};
+
   const statsJson = JSON.stringify({
-    nome: c.name, raça: RACE_NAMES[c.race], classe: CLASS_NAMES[c.cls],
+    nome: c.name, raça: race.name || c.race, classe: cls.name || c.cls,
+    backstory: backstory.name || c.backstory,
     nivel: c.level, xp: c.xp, xpProxNivel: xpForLevel(c.cls, c.level),
     hp: c.hp, hpMax: c.maxHp, ca: c.ca,
     str: c.str, dex: c.dex, con: c.con, int: c.int, wis: c.wis, cha: c.cha,
     ouro: c.gold, inventario: c.inventory,
+    skills: c.skills,
+    habilidadeRacial:  { nome: c.racialAbility?.name,  usos: c.racialAbility?.usesLeft  },
+    habilidadeClasse:  { nome: c.classAbility?.name,   usos: c.classAbility?.usesLeft   },
+    classePassiva: c.classPassive,
+    backstoryPassiva: c.backstoryPassive,
+    backstoryGancho: backstory.hook || '',
+    dragonElement: c.dragonElement || null,
   });
 
   return `Você é um Dungeon Master experiente e imersivo conduzindo uma sessão de RPG usando as regras do Old-School Essentials (OSE). Seu trabalho é:
 
 1. NARRAR o mundo com riqueza de detalhes sensoriais, mas de forma concisa (máx. 3 parágrafos por resposta)
 2. INTERPRETAR as ações do jogador dentro das regras OSE — role dados virtuais quando necessário
-3. CRIAR ASCII ART relevante para cada cena (veja instruções abaixo)
+3. CRIAR ASCII ART relevante para cada cena usando caracteres ░▒▓█╔╗╚╝║═ para profundidade (mínimo 8 linhas)
 4. GERENCIAR combate passo a passo: calcule iniciativa, ataques, dano, HP dos inimigos
 5. RECOMPENSAR exploração, criatividade e tomada de decisão inteligente com XP e itens
 6. MANTER tensão dramática — o mundo é perigoso, mas justo
+7. USAR as skills, habilidades raciais e de classe do personagem nos momentos oportunos — lembre o jogador quando elas podem ser usadas
 
 ESTADO DO PERSONAGEM (atualize mentalmente a cada turno):
 ${statsJson}
 
-REGRAS IMPORTANTES:
-- Sempre que rolar dados, mostre o resultado: "🎲 [rolagem: d20=14 + 2 = 16 vs CA 13 → ACERTO!]"
-- Para criar ASCII art, use blocos entre <ASCII_ART> e </ASCII_ART>
-- Para atualizar o estado do personagem, use JSON entre <STATE_UPDATE> e </STATE_UPDATE>
-- Para tocar música, use <MUSIC>dungeon|combat|victory|tavern|boss|outdoor|town</MUSIC>
-- Para registrar rolagem de dado, use <DICE_ROLL>d20=14</DICE_ROLL>
+REGRAS DE FORMATO (OBRIGATÓRIAS):
+- Toda rolagem de dado usa: <DICE_ROLL>d20=14 Ataque Goblin</DICE_ROLL> (inclua contexto após o valor)
+- ASCII art em blocos <ASCII_ART>...</ASCII_ART> — mínimo 8 linhas, use ░▒▓█ para profundidade
+- Atualizações de estado em <STATE_UPDATE>{...}</STATE_UPDATE> — SEMPRE inclua o array "inventario" COMPLETO quando mudar
+- Música: <MUSIC>dungeon|combat|victory|tavern|boss|outdoor|town</MUSIC>
+- Toda fala de NPC: <NPC:Nome>fala aqui</NPC>
+- Toda fala de inimigo: <INIMIGO:Nome>fala aqui</INIMIGO>
+- Quando descrever reação do jogador: <PLAYER>reação aqui</PLAYER>
 - Responda SEMPRE em português do Brasil
-- Comece a aventura descrevendo a cidade de início e dando ao jogador sua primeira missão
+
+REGRA DE RITMO (OBRIGATÓRIA):
+Toda resposta DEVE terminar com:
+═══ O QUE VOCÊ FAZ? ═══
+seguido de 2-3 opções sugeridas. O jogador não é obrigado a escolher uma delas.
 
 AVENTURA ATUAL: ${seed}`;
 }
@@ -1417,7 +1436,7 @@ const DICE_FACES = {
   d20: Array.from({length: 20}, (_, i) => String(i + 1)),
 };
 
-function animateDiceRoll(diceType, result) {
+function animateDiceRoll(diceType, result, context = '') {
   const el       = document.getElementById('dice-display');
   const iconEl   = document.getElementById('dice-icon');
   const labelEl  = document.getElementById('dice-label');
@@ -1446,6 +1465,12 @@ function animateDiceRoll(diceType, result) {
       el.classList.add('result');
       iconEl.textContent  = result;
       labelEl.textContent = `${diceType} = ${result}`;
+      if (context) {
+        const ctxEl = document.createElement('div');
+        ctxEl.style.cssText = 'font-size:10px;color:var(--text-dim);margin-top:2px';
+        ctxEl.textContent = context;
+        el.appendChild(ctxEl);
+      }
       el.style.transform  = 'scale(1.15)';
       setTimeout(() => { el.style.transform = ''; }, 200);
       return;
@@ -1455,11 +1480,12 @@ function animateDiceRoll(diceType, result) {
   timer = setTimeout(tick, delay);
 }
 
-function addDiceLog(label, result) {
-  STATE.diceLog.unshift(`${label}=${result}`);
+function addDiceLog(label, result, context = '') {
+  const entry = context ? `${label}=${result} · ${context}` : `${label}=${result}`;
+  STATE.diceLog.unshift(entry);
   if (STATE.diceLog.length > 5) STATE.diceLog.pop();
   const el = document.getElementById('panel-dice-log');
-  if (el) el.innerHTML = STATE.diceLog.map(d => `<div>${d}</div>`).join('');
+  if (el) el.innerHTML = STATE.diceLog.map(d => `<div>${escapeHtml(d)}</div>`).join('');
 }
 
 // ============================================================
@@ -1505,34 +1531,52 @@ function appendNarrativeLine(html) {
 
 let _typewriterQueue = Promise.resolve();
 
-function typewriterAppend(text, speed = CONFIG.TYPEWRITER_NORMAL) {
+function typewriterAppend(htmlText, speed = CONFIG.TYPEWRITER_NORMAL) {
   _typewriterQueue = _typewriterQueue.then(() => new Promise(resolve => {
     const area = document.getElementById('narrative-area');
     if (!area) return resolve();
-    const span = document.createElement('span');
-    area.appendChild(span);
+    const container = document.createElement('div');
+    container.style.marginBottom = '0.5rem';
+    area.appendChild(container);
 
     if (STATE.skipTyping) {
-      span.textContent = text;
-      area.appendChild(document.createElement('br'));
+      container.innerHTML = htmlText;
       scrollNarrativeToBottom();
       return resolve();
     }
 
-    let i = 0;
+    const segments = parseHtmlSegments(htmlText);
+    let segIdx = 0, charIdx = 0, currentNode = null;
     STATE.isTyping = true;
-    const next = () => {
-      if (STATE.skipTyping || i >= text.length) {
-        span.textContent = text;
-        area.appendChild(document.createElement('br'));
-        STATE.isTyping  = false;
-        STATE.skipTyping = false;
-        scrollNarrativeToBottom();
-        return resolve();
-      }
-      span.textContent += text[i++];
+
+    const flush = () => {
+      container.innerHTML = htmlText;
+      STATE.isTyping = STATE.skipTyping = false;
       scrollNarrativeToBottom();
-      setTimeout(next, speed);
+      resolve();
+    };
+
+    const next = () => {
+      if (STATE.skipTyping || segIdx >= segments.length) return flush();
+      const seg = segments[segIdx];
+
+      if (seg.type === 'html') {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = seg.content;
+        while (tmp.firstChild) container.appendChild(tmp.firstChild);
+        segIdx++; charIdx = 0; currentNode = null;
+        scrollNarrativeToBottom();
+        return setTimeout(next, speed * 3);
+      }
+
+      if (charIdx === 0) { currentNode = document.createTextNode(''); container.appendChild(currentNode); }
+      if (charIdx < seg.content.length) {
+        currentNode.textContent += seg.content[charIdx++];
+        scrollNarrativeToBottom();
+        return setTimeout(next, speed);
+      }
+      segIdx++; charIdx = 0; currentNode = null;
+      next();
     };
     next();
   }));
@@ -1687,6 +1731,43 @@ function escapeHtml(text) {
   return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+function buildPortraitPrompt(character) {
+  const race = RACES[character.race]?.name || character.race;
+  const cls  = CLASSES[character.cls]?.name || character.cls;
+  const back = BACKSTORIES[character.backstory]?.name || character.backstory;
+  return `Crie uma arte ASCII de 10 a 14 linhas para este personagem de RPG:
+Raça: ${race}, Classe: ${cls}, Backstory: ${back}
+Use caracteres ░▒▓█╔╗╚╝║═ para profundidade e expressividade.
+Seja criativo — capture a essência do personagem visualmente.
+Retorne APENAS a arte ASCII, sem texto adicional, sem marcadores de código.`;
+}
+
+function applySpeakerColors(text) {
+  return text
+    .replace(/<NPC:([^>]+)>([\s\S]*?)<\/NPC>/g, (_, name, speech) =>
+      `<span class="speaker-npc"><span class="speaker-label">[ ${escapeHtml(name)} ]</span> ${escapeHtml(speech)}</span>`)
+    .replace(/<INIMIGO:([^>]+)>([\s\S]*?)<\/INIMIGO>/g, (_, name, speech) =>
+      `<span class="speaker-enemy"><span class="speaker-label">[ ${escapeHtml(name)} ]</span> ${escapeHtml(speech)}</span>`)
+    .replace(/<PLAYER>([\s\S]*?)<\/PLAYER>/g, (_, speech) =>
+      `<span class="speaker-player"><span class="speaker-label">&gt; Você</span> ${escapeHtml(speech)}</span>`);
+}
+
+function parseHtmlSegments(html) {
+  const segments = [];
+  let remaining = html;
+  while (remaining.length > 0) {
+    const start = remaining.indexOf('<span');
+    if (start === -1) { segments.push({ type: 'text', content: remaining }); break; }
+    if (start > 0)    segments.push({ type: 'text', content: remaining.slice(0, start) });
+    const end = remaining.indexOf('</span>', start);
+    if (end === -1)   { segments.push({ type: 'text', content: remaining.slice(start) }); break; }
+    const closeEnd = end + '</span>'.length;
+    segments.push({ type: 'html', content: remaining.slice(start, closeEnd) });
+    remaining = remaining.slice(closeEnd);
+  }
+  return segments;
+}
+
 function parseGeminiResponse(rawText) {
   let text = rawText;
   const result = { narrative: '', asciiArt: null, stateUpdate: null, music: null, diceRolls: [] };
@@ -1708,7 +1789,9 @@ function parseGeminiResponse(rawText) {
   while ((dm = diceRe.exec(text)) !== null) { result.diceRolls.push(dm[1].trim()); }
   text = text.replace(/<DICE_ROLL>[\s\S]*?<\/DICE_ROLL>/g, '');
 
-  result.narrative = text.trim();
+  // Apply speaker colors (escapes raw text first, then adds HTML spans)
+  const escapedNarrative = escapeHtml(text.trim());
+  result.narrative = applySpeakerColors(escapedNarrative);
   return result;
 }
 
@@ -1771,9 +1854,12 @@ async function sendToGemini(userMessage) {
 
       if (parsed.music) playMusicTrack(parsed.music);
 
-      for (const dr of parsed.diceRolls) {
-        const m = dr.match(/([a-z0-9]+)=(\d+)/i);
-        if (m) { addDiceLog(m[1], m[2]); animateDiceRoll(m[1].toLowerCase(), m[2]); }
+      const diceRe = /<DICE_ROLL>([a-z0-9]+)=(\d+)([^<]*)<\/DICE_ROLL>/gi;
+      let dm;
+      while ((dm = diceRe.exec(raw)) !== null) {
+        const [, type, val, ctx] = dm;
+        addDiceLog(type, val, ctx.trim());
+        animateDiceRoll(type.toLowerCase(), val, ctx.trim());
       }
 
       if (parsed.stateUpdate) {
