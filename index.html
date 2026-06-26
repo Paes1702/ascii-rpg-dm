@@ -1197,7 +1197,7 @@ function createCharacter(name, raceId, clsId, backstoryId, freeAttrPoints = {}, 
 }
 
 function xpForLevel(cls, level) {
-  return XP_TABLE[cls][Math.min(level, 9)];
+  return (XP_TABLE[cls] ?? XP_TABLE.fighter)[Math.min(level, 9)];
 }
 
 function updateCharacterFromState(update) {
@@ -1579,9 +1579,15 @@ function typewriterAppend(htmlText, speed = CONFIG.TYPEWRITER_NORMAL) {
         return setTimeout(next, speed * 3);
       }
 
-      if (charIdx === 0) { currentNode = document.createTextNode(''); container.appendChild(currentNode); }
-      if (charIdx < seg.content.length) {
-        currentNode.textContent += seg.content[charIdx++];
+      if (charIdx === 0) {
+        currentNode = document.createTextNode('');
+        container.appendChild(currentNode);
+        const _el = document.createElement('textarea');
+        _el.innerHTML = seg.content;
+        seg._decoded = _el.value;
+      }
+      if (charIdx < seg._decoded.length) {
+        currentNode.textContent += seg._decoded[charIdx++];
         scrollNarrativeToBottom();
         return setTimeout(next, speed);
       }
@@ -2310,7 +2316,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!key) { document.getElementById('api-key-input')?.focus(); return; }
     STATE.apiKey = key;
     localStorage.setItem(CONFIG.API_KEY_STORAGE, key);
+    WIZARD_STATE.freeAttr = { str:0, dex:0, con:0, int:0, wis:0, cha:0 };
+    WIZARD_STATE.freePtsLeft = 5;
+    WIZARD_STATE.skillAlloc = {};
+    WIZARD_STATE.skillPtsLeft = 5;
+    WIZARD_STATE.step = 1;
     showScreen('screen-create');
+    goToStep(1);
+    updateStep1Preview();
   });
 
   document.getElementById('btn-continue')?.addEventListener('click', () => {
