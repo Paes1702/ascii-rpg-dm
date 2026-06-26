@@ -1997,6 +1997,9 @@ function updateSkillPtsDisplay() {
   if (el) el.textContent = WIZARD_STATE.skillPtsLeft;
 }
 
+window.adjustFreeAttr = adjustFreeAttr;
+window.adjustSkill    = adjustSkill;
+
 function renderConfirmStep() {
   const name = document.getElementById('char-name')?.value.trim() || 'Aventureiro';
   const rId  = wizardRaceId(), cId = wizardClsId(), bId = wizardBackstoryId();
