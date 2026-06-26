@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <!--
   ASCII RPG DUNGEON MASTER
   Powered by Google Gemini 2.5 Flash
@@ -292,13 +292,37 @@ select option { background: var(--bg-secondary); }
   width: min(800px, 100%);
 }
 
-.class-art {
-  font-size: 14px;
-  line-height: 1.2;
-  white-space: pre;
-  color: var(--text-highlight);
-  min-height: 120px;
+/* Phosphor green CRT image display */
+.game-img-frame {
+  position: relative; display: block;
+  margin: 0.5rem 0; overflow: hidden;
+  max-width: 480px; line-height: 0;
+  border-radius: 2px;
 }
+.game-img-frame::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg,
+    transparent 0px, transparent 3px,
+    rgba(0,0,0,0.22) 3px, rgba(0,0,0,0.22) 4px);
+  pointer-events: none;
+}
+.game-img {
+  display: block; width: 100%;
+  filter: grayscale(1) sepia(1) hue-rotate(83deg) saturate(500%) brightness(0.65) contrast(1.4);
+  box-shadow: 0 0 12px #00ff41, 0 0 24px rgba(0,255,65,0.2);
+  border: 1px solid rgba(0,255,65,0.35);
+}
+.game-img-loading {
+  width: 100%; height: 140px;
+  background: #010d01;
+  display: flex; align-items: center; justify-content: center;
+  color: #00ff41; font-size: 14px;
+  border: 1px solid rgba(0,255,65,0.35);
+  box-shadow: 0 0 10px #00ff41;
+  animation: img-pulse 1.1s ease-in-out infinite;
+}
+@keyframes img-pulse { 0%,100%{opacity:.55} 50%{opacity:1} }
 
 .attr-grid {
   display: grid;
@@ -634,7 +658,7 @@ select option { background: var(--bg-secondary); }
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:0.5rem">
-          <pre class="class-art" id="class-art-display" style="font-size:13px"></pre>
+          <div id="class-art-display" style="min-height:120px;margin-bottom:0.3rem"></div>
           <div id="step1-preview" style="font-size:11px;line-height:1.7"></div>
         </div>
       </div>
@@ -873,136 +897,17 @@ const LOGO_ASCII = ` ██████╗ ██╗   ██╗███╗   �
              ╚██████╔╝███████╗╚██████╔╝██║  ██║███████╗
               ╚═════╝ ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚══════╝`;
 
-const CLASS_ART = {
-  fighter: `
-      O
-     \|/
-   --|--|--
-  [========]
-     | |
-    / | \\
-   /  |  \\`,
-  mage: `
-      /\\
-     /  \\
-    / ** \\
-   ( o.o  )
-    |||||
-   /|||||\\
-  / /   \\ \\`,
-  cleric: `
-    _|+|_
-   /     \\
-  | ( + ) |
-  |_______|
-     | |
-    /   \\
-   /     \\`,
-  thief: `
-   (-------)
-  / o     o \\
-  |  -----  |
-   \\_______/
-    | | | |
-   /||||||| \\`,
-  barbarian: `
-       O
-    \\\\\\|///
-   \\\\\\-|-///
-    \\  |  /
-       |
-      / \\
-     /   \\`,
-  paladin: `
-     (+)
-    / O \\
-   [=====]
-   | [+] |
-   |_____|
-      |
-     / \\`,
-  ranger: `
-  )           (
-   )    O    (
-  )   / | \\   (
-   ) /  |  \\ (
-  )           (`,
-  druid: `
-  * . * . * .
-    \\|/ |\\
-   ( o.o )
-   /|/ \\|\\
-  / |   | \\
- *  |   |  *`,
-  bard: `
-      O
-     /|\\   ~
-    / | \\ ~~~
-       |    ~
-      / \\
-     /   \\`,
-};
-
-const CLASS_DESC = {
-  fighter: 'Guerreiro veterano. d8 HP, mestre das armas e armaduras pesadas. Bônus de ataque cresce rapidamente. Ideal para iniciantes.',
-  mage:    'Mago arcano. d4 HP, frágil em combate mas devastador com feitiços. Slots de magia por nível. Alto risco, alto impacto.',
-  cleric:  'Clérigo divino. d6 HP, cura aliados e afasta mortos-vivos. Feitiços divinos. Excelente suporte e sobrevivência.',
-  thief:   'Ladino furtivo. d6 HP, especialista em furtividade, fechaduras e ataques pelas costas (dano dobrado). Alto skill cap.',
-};
-
-const ENEMY_ART = {
-  goblin: `
-    /\\ /\\
-   ( o  o )
-    \\ -- /
-   --|+|--
-  /  |+|  \\
- /   |+|   \\
-     / \\`,
-  skeleton: `
-   ._( )_.
-  /|  -  |\\
- / |     | \\
-   |_| |_|
-     | |
-    _| |_
-   /     \\`,
-  dragon: `
- /\\        /\\
-/  \\  /\\  /  \\
-\\   \\/  \\/   /
- \\ ( O  O ) /
-  \\   \\/   /
-   \\------/
-    /|  |\\`,
-  troll: `
-  .---------.
- ( o       o )
- |   -----   |
-  \\---------/
-   /|     |\\
-  / |     | \\
- /  |_____|  \\`,
-  chest: `  .---------.
-  |_________|
-  |  .---.  |
-  | | $$$ | |
-  | '---'  |
-  |_________|
-  '---------'`,
-  dungeon_entrance: `       ___
-      /   \\
-     | (_) |
-     |     |
-      \\___/
-  ___________
- |           |
- |   ENTER   |
- |     IF    |
- |   YOU     |
- |   DARE    |
- |___________|
-  |||     |||`,
+// Prompts for Pollinations.ai class images (fixed seeds for wizard consistency)
+const CLASS_IMG = {
+  fighter:   { p: 'armored knight warrior full plate armor broadsword shield battle stance', s: 101 },
+  mage:      { p: 'dark arcane wizard long dark robes glowing magical staff arcane runes', s: 201 },
+  cleric:    { p: 'holy cleric divine plate armor radiant sacred symbol glowing aura', s: 301 },
+  thief:     { p: 'rogue assassin dark hooded cloak twin daggers crouching in shadows', s: 401 },
+  barbarian: { p: 'fierce barbarian warrior fur and bone armor massive greataxe battle rage', s: 501 },
+  paladin:   { p: 'holy paladin knight gleaming armor raised divine sword holy light', s: 601 },
+  ranger:    { p: 'wilderness ranger hunter leather armor longbow drawn dense dark forest', s: 701 },
+  druid:     { p: 'nature druid shaman wooden staff vines leaves ancient mystical forest', s: 801 },
+  bard:      { p: 'charismatic bard minstrel colorful traveler cloak playing lute tavern', s: 901 },
 };
 
 const SKULL_ART = `
@@ -1183,7 +1088,7 @@ function buildSystemPrompt(character, seed) {
 
 1. NARRAR o mundo com riqueza de detalhes sensoriais, mas de forma concisa (máx. 3 parágrafos por resposta)
 2. INTERPRETAR as ações do jogador dentro das regras OSE — role dados virtuais quando necessário
-3. CRIAR ASCII ART para cenas importantes usando apenas caracteres básicos ( | / \ _ - . ( ) [ ] O # * ) — foque na silhueta, mínimo 6 linhas
+3. CRIAR IMAGENS DE CENA para momentos importantes — escreva uma descrição visual em INGLÊS dentro da tag <ASCII_ART>
 4. GERENCIAR combate passo a passo: calcule iniciativa, ataques, dano, HP dos inimigos
 5. RECOMPENSAR exploração, criatividade e tomada de decisão inteligente com XP e itens
 6. MANTER tensão dramática — o mundo é perigoso, mas justo
@@ -1194,7 +1099,7 @@ ${statsJson}
 
 REGRAS DE FORMATO (OBRIGATÓRIAS):
 - Toda rolagem de dado usa: <DICE_ROLL>d20=14 Ataque Goblin</DICE_ROLL> (inclua contexto após o valor)
-- ASCII art em blocos <ASCII_ART>...</ASCII_ART> — mínimo 6 linhas, use apenas | / \ _ - . ( ) [ ] O # para clareza
+- Imagem de cena: <ASCII_ART>visual description in english, 10-20 words, specific scene details</ASCII_ART> — use for new locations, combat, key NPCs
 - Atualizações de estado em <STATE_UPDATE>{...}</STATE_UPDATE> — SEMPRE inclua o array "inventario" COMPLETO quando mudar
 - Música: <MUSIC>dungeon|combat|victory|tavern|boss|outdoor|town</MUSIC>
 - Toda fala de NPC: <NPC:Nome>fala aqui</NPC>
@@ -1532,21 +1437,32 @@ function typewriterAppend(htmlText, speed = CONFIG.TYPEWRITER_NORMAL) {
   return _typewriterQueue;
 }
 
-function renderAsciiArt(art) {
+function pollinationsUrl(prompt, w = 480, h = 320, seed = 42) {
+  const full = `${prompt}, dark fantasy, gothic atmosphere, dramatic lighting, detailed illustration`;
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(full)}?width=${w}&height=${h}&seed=${seed}&model=flux&nologo=true`;
+}
+
+function renderGameImage(url) {
   const area = document.getElementById('narrative-area');
   if (!area) return;
-  const pre = document.createElement('pre');
-  pre.style.cssText = 'color:var(--text-highlight);font-size:12px;line-height:1.2;margin:0.5rem 0;white-space:pre';
-  area.appendChild(pre);
-  const lines = art.split('\n');
-  let idx = 0;
-  const addLine = () => {
-    if (idx >= lines.length) return;
-    pre.textContent += (idx > 0 ? '\n' : '') + lines[idx++];
-    scrollNarrativeToBottom();
-    if (idx < lines.length) setTimeout(addLine, 40);
-  };
-  addLine();
+  const frame = document.createElement('div');
+  frame.className = 'game-img-frame';
+  const loader = document.createElement('div');
+  loader.className = 'game-img-loading';
+  loader.textContent = '[ Gerando imagem... ]';
+  frame.appendChild(loader);
+  area.appendChild(frame);
+  scrollNarrativeToBottom();
+  const img = new Image();
+  img.className = 'game-img';
+  img.onload = () => { frame.replaceChildren(img); scrollNarrativeToBottom(); };
+  img.onerror = () => { loader.textContent = '[ Imagem indisponível ]'; };
+  img.src = url;
+}
+
+function renderAsciiArt(description) {
+  const seed = Math.floor(Math.random() * 99999);
+  renderGameImage(pollinationsUrl(description, 480, 320, seed));
 }
 
 function shakeScreen() {
@@ -1753,16 +1669,6 @@ function escapeHtml(text) {
   return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-function buildPortraitPrompt(character) {
-  const race = RACES[character.race]?.name || character.race;
-  const cls  = CLASSES[character.cls]?.name || character.cls;
-  const back = BACKSTORIES[character.backstory]?.name || character.backstory;
-  return `Crie uma arte ASCII de 8 a 12 linhas para este personagem de RPG:
-Raça: ${race}, Classe: ${cls}, Backstory: ${back}
-Use APENAS caracteres ASCII básicos: | / \\ _ - . ( ) [ ] O o # * ~
-Foque na silhueta — forme uma figura reconhecível com contornos claros.
-Retorne APENAS a arte ASCII, sem texto adicional, sem marcadores de código.`;
-}
 
 function applySpeakerColors(text) {
   const parts = [];
@@ -2008,7 +1914,13 @@ function updateStep1Preview() {
   const rId = wizardRaceId(), cId = wizardClsId(), bId = wizardBackstoryId();
   const race = RACES[rId], cls = CLASSES[cId], backstory = BACKSTORIES[bId];
   const artEl = document.getElementById('class-art-display');
-  if (artEl) artEl.textContent = CLASS_ART[cId] || '';
+  if (artEl) {
+    const imgData = CLASS_IMG[cId];
+    if (imgData) {
+      const url = pollinationsUrl(imgData.p, 220, 300, imgData.s);
+      artEl.innerHTML = `<div class="game-img-frame" style="max-width:220px"><img class="game-img" src="${url}" style="width:220px;height:300px;object-fit:cover" alt="${cId}"></div>`;
+    }
+  }
 
   const previewEl = document.getElementById('step1-preview');
   if (!previewEl) return;
@@ -2180,23 +2092,12 @@ function renderConfirmStep() {
 }
 
 async function generatePortrait(character) {
-  if (!STATE.apiKey) return '';
-  const prompt = buildPortraitPrompt(character);
-  const payload = {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.9, maxOutputTokens: 300 },
-  };
-  try {
-    const resp = await fetch(`${CONFIG.API_ENDPOINT}?key=${STATE.apiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!resp.ok) return '';
-    const data = await resp.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-  } catch { return ''; }
+  const race = RACES[character.race]?.name || character.race;
+  const cls  = CLASSES[character.cls]?.name  || character.cls;
+  const back = BACKSTORIES[character.backstory]?.name || character.backstory;
+  const seed = character.name.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 99999;
+  const prompt = `${cls} ${race} character portrait full body ${back}`;
+  return pollinationsUrl(prompt, 360, 480, seed);
 }
 
 async function startNewGame() {
@@ -2215,7 +2116,7 @@ async function startNewGame() {
   generatePortrait(STATE.character).then(portrait => {
     if (portrait) {
       STATE.character.portrait = portrait;
-      renderAsciiArt(portrait);
+      renderGameImage(portrait);
       saveGame();
     }
   });
